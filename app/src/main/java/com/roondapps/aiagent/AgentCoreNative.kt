@@ -29,6 +29,6 @@ internal object AgentCoreNative {
         else "Library native AI lokal tidak tersedia pada perangkat ini."
 
     fun shutdownLocalModel() {
-        if (isAvailable) runCatching { nativeShutdownLocal() }
+        if (isAvailable) runCatching { nativeShutdownLocalModel() }
     }
 }
