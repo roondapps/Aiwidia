@@ -35,6 +35,10 @@ internal fun LocalModelScreen() {
     var busy by remember { mutableStateOf(false) }
     var customerMode by remember { mutableStateOf(false) }
 
+    DisposableEffect(Unit) {
+        onDispose { AgentCoreNative.shutdownLocalModel() }
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             busy = true
