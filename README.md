@@ -1,26 +1,36 @@
 # RONDAPPS AI Agent
 
-Aplikasi Android untuk membantu administrasi bisnis konveksi custom yang melayani pelanggan perusahaan.
+Aplikasi asisten administrasi untuk bisnis konveksi custom yang melayani perusahaan dan instansi.
 
 ## Spesifikasi bisnis
 - Produksi: konveksi custom.
 - Pelanggan utama: perusahaan/instansi.
 - Harga: manual dari daftar harga yang dimasukkan pemilik.
 - Bahasa komunikasi: Bahasa Indonesia.
-- Target perangkat awal: Android ARM64, Samsung Note 20 (12 GB RAM).
-- AI: inferensi lokal; tidak menggunakan API AI berbayar.
+- AI: inferensi lokal; target tanpa API AI berbayar.
+- Android: Kotlin + Jetpack Compose, minimum Android 10 (API 29).
+- Windows: aplikasi desktop native untuk Windows 10/11 x64.
 
 ## Arsitektur target
-- Android: Kotlin + Jetpack Compose.
-- Database lokal: Room / SQLite.
-- AI runtime: llama.cpp melalui JNI/NDK (fase berikutnya).
-- WhatsApp: WhatsApp Business Platform / Cloud API melalui webhook resmi (fase berikutnya).
-- Build: GitHub Actions.
+- Android: APK.
+- Windows: aplikasi desktop native berbasis Compose Desktop dan JRE runtime terbundel.
+- Database: SQLite lokal per perangkat pada tahap awal; sinkronisasi aman dirancang pada fase berikutnya.
+- AI runtime: llama.cpp / GGUF melalui integrasi native yang disesuaikan untuk Android dan Windows.
+- WhatsApp: WhatsApp Business Platform / Cloud API melalui webhook resmi.
+- Build: GitHub Actions untuk APK Android dan paket aplikasi Windows.
 
-## Phase 1
-Fondasi aplikasi Android, dashboard, informasi perangkat, database lokal awal, dan pipeline build APK debug.
+## Prinsip keamanan bisnis
+- AI hanya boleh menyebut harga yang tersedia di daftar harga manual.
+- AI tidak boleh mengarang diskon, stok, atau tanggal penyelesaian.
+- Negosiasi harga, permintaan diskon, keluhan, dan hal yang tidak pasti harus diteruskan kepada pemilik.
+- Pesanan final tidak boleh dikonfirmasi tanpa data dan otorisasi yang diperlukan.
 
-> WhatsApp belum terhubung dan AI lokal belum diaktifkan pada Phase 1. Keduanya akan dibangun dan diuji pada fase berikutnya.
+## Status implementasi
+- Android: fondasi dashboard, database lokal awal, dan pipeline APK.
+- Windows: kerangka desktop dengan navigasi dan dashboard awal.
+- AI lokal dan WhatsApp belum aktif. Antarmuka awal bukan layanan produksi dan belum menyinkronkan data antarperangkat.
 
 ## Build
-Workflow GitHub Actions akan membangun APK debug dan mengunggahnya sebagai artifact.
+- Android: workflow artifact `rondapps-ai-agent-debug`.
+- Windows: workflow artifact `rondapps-ai-agent-windows-x64` berisi folder aplikasi native untuk Windows 10/11.
+- Kedua artifact dibuat melalui GitHub Actions pada tab Actions.
