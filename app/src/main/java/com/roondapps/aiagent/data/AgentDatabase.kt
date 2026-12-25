@@ -51,6 +51,9 @@ interface AgentDao {
     @Query("DELETE FROM customers WHERE id = :customerId")
     suspend fun deleteCustomer(customerId: Long)
 
+    @Query("SELECT COUNT(*) FROM products WHERE lower(trim(productName)) = lower(trim(:productName)) AND id != :excludeId")
+    suspend fun countProductNameConflicts(productName: String, excludeId: Long): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveProduct(product: ProductEntity)
 
