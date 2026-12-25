@@ -16,6 +16,7 @@ llama_model * g_model = nullptr;
 llama_context * g_context = nullptr;
 llama_sampler * g_sampler = nullptr;
 const llama_vocab * g_vocab = nullptr;
+bool g_backend_initialized = false;
 
 void release_locked() {
     if (g_sampler != nullptr) {
@@ -46,7 +47,10 @@ extern "C" int rondapps_llm_initialize(const char * model_path) {
 
     std::lock_guard<std::mutex> lock(g_mutex);
     release_locked();
-    llama_backend_init();
+    if (!g_backend_initialized) {
+        llama_backend_init();
+        g_backend_initialized = true;
+    }
 
     llama_model_params model_params = llama_model_default_params();
     model_params.n_gpu_layers = 0; // CPU-first for broad Android and Windows compatibility.
@@ -217,5 +221,8 @@ extern "C" int rondapps_llm_generate(const char * prompt, char * output, std::si
 extern "C" void rondapps_llm_shutdown(void) {
     std::lock_guard<std::mutex> lock(g_mutex);
     release_locked();
-    llama_backend_free();
+    if (g_backend_initialized) {
+        llama_backend_free();
+        g_backend_initialized = false;
+    }
 }
