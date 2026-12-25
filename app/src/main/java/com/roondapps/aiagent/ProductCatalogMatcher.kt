@@ -21,9 +21,9 @@ internal fun findUniqueExactPricedProduct(
             false
         } else {
             val pattern = Regex(
-                "(?<![\\\\p{L}\\\\p{N}])" +
+                "(?<![\\p{L}\\p{N}])" +
                     Regex.escape(productName.lowercase(Locale.ROOT)) +
-                    "(?![\\\\p{L}\\\\p{N}])"
+                    "(?![\\p{L}\\p{N}])"
             )
             pattern.containsMatchIn(normalizedMessage)
         }
