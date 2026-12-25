@@ -118,7 +118,7 @@ private fun DesktopAgentApp() {
 @Composable
 private fun StatusCard(title: String, status: String, detail: String) {
     Card(
-        Modifier.weight(1f).height(150.dp),
+        Modifier.width(220.dp).height(150.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
