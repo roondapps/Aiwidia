@@ -6,7 +6,7 @@
 #include "rondapps_llm.h"
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_roondapps_aiagent_AgentCoreNative_evaluateJson(
+Java_com_roondapps_aiagent_AgentCoreNative_nativeEvaluateJson(
     JNIEnv* env,
     jobject /* thiz */,
     jstring message,
@@ -49,7 +49,7 @@ Java_com_roondapps_aiagent_AgentCoreNative_evaluateJson(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_roondapps_aiagent_AgentCoreNative_initializeLocalModel(
+Java_com_roondapps_aiagent_AgentCoreNative_nativeInitializeLocalModel(
     JNIEnv* env, jobject /* thiz */, jstring model_path
 ) {
     if (model_path == nullptr) return -1;
@@ -61,7 +61,7 @@ Java_com_roondapps_aiagent_AgentCoreNative_initializeLocalModel(
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_roondapps_aiagent_AgentCoreNative_generateLocal(
+Java_com_roondapps_aiagent_AgentCoreNative_nativeGenerateLocal(
     JNIEnv* env, jobject /* thiz */, jstring prompt
 ) {
     if (prompt == nullptr) return env->NewStringUTF("Prompt kosong.");
@@ -86,7 +86,7 @@ Java_com_roondapps_aiagent_AgentCoreNative_generateLocal(
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_roondapps_aiagent_AgentCoreNative_shutdownLocalModel(
+Java_com_roondapps_aiagent_AgentCoreNative_nativeShutdownLocalModel(
     JNIEnv* /* env */, jobject /* thiz */
 ) {
     rondapps_llm_shutdown();
