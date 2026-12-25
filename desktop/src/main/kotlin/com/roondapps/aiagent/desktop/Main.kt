@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -100,6 +101,8 @@ private fun DesktopAgentApp() {
                             Text("Fitur AI lokal dan koneksi WhatsApp belum aktif. Jangan gunakan sebagai layanan pelanggan produksi sebelum integrasi dan pengujian selesai.")
                         }
                     }
+                } else if (selectedPage == "Percakapan") {
+                    AgentCoreTestScreen()
                 } else {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -125,6 +128,24 @@ private fun StatusCard(title: String, status: String, detail: String) {
             Text(title, color = MaterialTheme.colorScheme.secondary, fontSize = 13.sp)
             Text(status, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text(detail, fontSize = 12.sp, color = Color.LightGray)
+        }
+    }
+}
+
+@Composable
+private fun AgentCoreTestScreen() {
+    var message by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("Masukkan pesan untuk menguji Rust Agent Core.") }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Uji aturan bisnis lokal", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("Mesin Rust mengklasifikasikan pesan dan menentukan apakah perlu ditangani pemilik. Ini belum merupakan AI generatif.")
+            OutlinedTextField(value = message, onValueChange = { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Pesan pelanggan") }, minLines = 2)
+            Button(onClick = { result = if (message.isBlank()) "Masukkan pesan terlebih dahulu." else AgentCoreDesktop.evaluate(message) }, enabled = message.isNotBlank()) {
+                Text("Analisis pesan")
+            }
+            Text("Hasil", fontWeight = FontWeight.Bold)
+            Text(result)
         }
     }
 }
