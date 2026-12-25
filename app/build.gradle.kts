@@ -33,7 +33,8 @@ android {
     }
 }
 
-dependencies {\n    implementation(project(":core"))
+dependencies {
+    implementation(project(":core"))
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
     androidTestImplementation(composeBom)
