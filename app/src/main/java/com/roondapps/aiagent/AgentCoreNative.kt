@@ -1,21 +1,34 @@
 package com.roondapps.aiagent
 
 /**
- * Android JNI entry points for the Rust business-safety gate and local llama.cpp inference.
- * Rust classifies business intent; llama.cpp only generates draft text and cannot approve orders.
+ * Safe JNI facade. A missing or unloadable native dependency must never crash app startup.
+ * The Android screens can remain usable while native features report unavailable.
  */
 internal object AgentCoreNative {
-    init {
+    val isAvailable: Boolean = runCatching {
         System.loadLibrary("rondapps_agent_jni")
+    }.isSuccess
+
+    private external fun nativeEvaluateJson(message: String, exactManualPriceAvailable: Boolean): String
+    private external fun nativeInitializeLocalModel(modelPath: String): Int
+    private external fun nativeGenerateLocal(prompt: String): String
+    private external fun nativeShutdownLocalModel()
+
+    fun evaluateJson(message: String, exactManualPriceAvailable: Boolean): String =
+        if (isAvailable) runCatching { nativeEvaluateJson(message, exactManualPriceAvailable) }
+            .getOrElse { "{\"error\":\"Native Agent Core tidak tersedia: ${it.message ?: "gagal memanggil JNI"}\"}" }
+        else "{\"error\":\"Library native Agent Core tidak tersedia pada perangkat ini.\"}"
+
+    fun initializeLocalModel(modelPath: String): Int =
+        if (isAvailable) runCatching { nativeInitializeLocalModel(modelPath) }.getOrElse { -100 }
+        else -100
+
+    fun generateLocal(prompt: String): String =
+        if (isAvailable) runCatching { nativeGenerateLocal(prompt) }
+            .getOrElse { "Mesin AI lokal tidak tersedia: ${it.message ?: "gagal memanggil JNI"}" }
+        else "Library native AI lokal tidak tersedia pada perangkat ini."
+
+    fun shutdownLocalModel() {
+        if (isAvailable) runCatching { nativeShutdownLocal() }
     }
-
-    external fun evaluateJson(message: String, exactManualPriceAvailable: Boolean): String
-
-    /** Loads a local GGUF model from an app-accessible filesystem path. Returns 0 on success. */
-    external fun initializeLocalModel(modelPath: String): Int
-
-    /** Runs local generation. Call from a background dispatcher, never the UI thread. */
-    external fun generateLocal(prompt: String): String
-
-    external fun shutdownLocalModel()
 }
