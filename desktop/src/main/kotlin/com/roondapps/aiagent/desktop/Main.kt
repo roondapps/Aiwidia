@@ -35,7 +35,7 @@ import kotlinx.coroutines.withContext
 private val navigationItems = listOf("Ringkasan", "Percakapan", "Pelanggan", "Katalog & Harga", "Pesanan", "Pengaturan")
 
 fun main() = application {
-    Window(onCloseRequest = ::exitApplication, title = "RONDAPPS AI Agent") {
+    Window(onCloseRequest = { LocalModelDesktop.shutdown(); exitApplication() }, title = "RONDAPPS AI Agent") {
         DesktopAgentApp()
     }
 }
