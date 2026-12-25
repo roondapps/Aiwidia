@@ -111,7 +111,7 @@ jobs:
       - name: Package native inference runtime as desktop resource
         run: |
           New-Item -ItemType Directory -Force -Path desktop/src/main/resources/native/windows-x64 | Out-Null
-          Copy-Item build/native/rondapps_llm_native.dll desktop/src/main/resources/native/windows-x64/rondapps_llm_native.dll
+          Copy-Item build/native/Release/rondapps_llm_native.dll desktop/src/main/resources/native/windows-x64/rondapps_llm_native.dll
         shell: pwsh
 
       - name: Package Rust agent DLL as desktop resource
