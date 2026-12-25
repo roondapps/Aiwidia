@@ -11,6 +11,13 @@ Aplikasi asisten administrasi untuk bisnis konveksi custom yang melayani perusah
 - Android: Kotlin + Jetpack Compose, minimum Android 10 (API 29).
 - Windows: aplikasi desktop native untuk Windows 10/11 x64.
 
+## Arsitektur native (Rust + C++)
+- Rust menjadi agent core: intent routing, aturan bisnis, eskalasi pemilik, dan orkestrasi.
+- C++ menjadi native inference backend melalui C ABI; target implementasi model adalah llama.cpp + GGUF.
+- Kotlin/Compose tetap menangani UI Android dan Windows.
+- Status saat ini: Rust safety core dan tesnya sudah dibuat; C++ bridge masih stub eksplisit dan mengembalikan status backend belum tersedia. llama.cpp belum ditautkan dan AI belum bisa dijalankan.
+- Modul Kotlin :core dipertahankan sementara sampai adapter Rust aktif di kedua platform dan tes kesetaraan lulus.
+
 ## Arsitektur target
 - Android: APK.
 - Windows: aplikasi desktop native berbasis Compose Desktop dan JRE runtime terbundel.
