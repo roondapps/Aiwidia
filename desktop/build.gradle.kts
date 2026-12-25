@@ -8,7 +8,7 @@ kotlin {
     jvmToolchain(17)
 }
 
-dependencies {
+dependencies {\n    implementation(project(":core"))
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
 }
