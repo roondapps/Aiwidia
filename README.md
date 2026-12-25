@@ -25,6 +25,12 @@ Aplikasi asisten administrasi untuk bisnis konveksi custom yang melayani perusah
 - Negosiasi harga, permintaan diskon, keluhan, dan hal yang tidak pasti harus diteruskan kepada pemilik.
 - Pesanan final tidak boleh dikonfirmasi tanpa data dan otorisasi yang diperlukan.
 
+## Shared core
+- Modul `:core` dipakai bersama oleh Android dan Windows.
+- Model bersama: pelanggan, produk dengan harga manual opsional, dan pesan percakapan.
+- Aturan awal: salam boleh dibalas otomatis; pertanyaan harga hanya boleh dijawab jika harga manual tersedia; negosiasi, keluhan, permintaan pesanan, dan pertanyaan yang belum terverifikasi diteruskan ke pemilik.
+- Pengujian aturan: `gradle :core:test`.
+
 ## Status implementasi
 - Android: fondasi dashboard, database lokal awal, dan pipeline APK.
 - Windows: kerangka desktop dengan navigasi dan dashboard awal.
