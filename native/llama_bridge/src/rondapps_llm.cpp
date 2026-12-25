@@ -102,7 +102,7 @@ extern "C" int rondapps_llm_generate(const char * prompt, char * output, std::si
     // the role markers and assistant prefix they were trained to expect.
     std::string formatted_prompt(prompt);
     const char * chat_template = llama_model_chat_template(g_model, nullptr);
-    if (chat_template != nullptr && chat_template[0] != '\\0') {
+    if (chat_template != nullptr && chat_template[0] != '\0') {
         const llama_chat_message message = {"user", prompt};
         std::vector<char> formatted(std::max<std::size_t>(4096, prompt_len * 4 + 1024));
         int32_t formatted_size = llama_chat_apply_template(
