@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "RONDAPPS-AI-Agent"
-include(":app", ":desktop")
+include(":core", ":app", ":desktop")
