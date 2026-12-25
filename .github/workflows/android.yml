@@ -40,7 +40,9 @@ jobs:
       - name: Install Android NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: ndk;27.2.12479018
+          packages: |
+            ndk;27.2.12479018
+            cmake;3.22.1
 
       - name: Build Rust agent for Android ARM64
         run: |
