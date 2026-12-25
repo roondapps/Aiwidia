@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "rondapps_agent.h"
+#include "rondapps_llm.h"
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_roondapps_aiagent_AgentCoreNative_evaluateJson(
@@ -45,4 +46,47 @@ Java_com_roondapps_aiagent_AgentCoreNative_evaluateJson(
         return env->NewStringUTF("{\"error\":\"Buffer hasil tidak valid\"}");
     }
     return env->NewStringUTF(output.data());
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_roondapps_aiagent_AgentCoreNative_initializeLocalModel(
+    JNIEnv* env, jobject /* thiz */, jstring model_path
+) {
+    if (model_path == nullptr) return -1;
+    const char* path = env->GetStringUTFChars(model_path, nullptr);
+    if (path == nullptr) return -1;
+    const int result = rondapps_llm_initialize(path);
+    env->ReleaseStringUTFChars(model_path, path);
+    return static_cast<jint>(result);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_roondapps_aiagent_AgentCoreNative_generateLocal(
+    JNIEnv* env, jobject /* thiz */, jstring prompt
+) {
+    if (prompt == nullptr) return env->NewStringUTF("Prompt kosong.");
+    const char* input = env->GetStringUTFChars(prompt, nullptr);
+    if (input == nullptr) return env->NewStringUTF("Gagal membaca prompt.");
+    std::vector<char> output(32768, '\\0');
+    const int result = rondapps_llm_generate(input, output.data(), output.size());
+    env->ReleaseStringUTFChars(prompt, input);
+    if (result == 0) return env->NewStringUTF(output.data());
+    const char* error = "Inferensi lokal gagal.";
+    switch (result) {
+        case -2: error = "Model belum dimuat. Pilih file GGUF terlebih dahulu."; break;
+        case -3: error = "Prompt terlalu panjang (maksimum 64 KB)."; break;
+        case -4: error = "Prompt melebihi kapasitas konteks model."; break;
+        case -5: error = "Mesin model gagal memproses prompt."; break;
+        case -7: error = "Jawaban melebihi kapasitas buffer."; break;
+        case -8: error = "Model tidak menghasilkan teks."; break;
+        default: break;
+    }
+    return env->NewStringUTF(error);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_roondapps_aiagent_AgentCoreNative_shutdownLocalModel(
+    JNIEnv* /* env */, jobject /* thiz */
+) {
+    rondapps_llm_shutdown();
 }
