@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,6 +38,7 @@ internal fun CustomersScreen() {
     var notes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("Data pelanggan tersimpan hanya di perangkat ini.") }
     var pendingDelete by remember { mutableStateOf<CustomerEntity?>(null) }
+    var historyCustomer by remember { mutableStateOf<CustomerEntity?>(null) }
     var editingId by remember { mutableStateOf<Long?>(null) }
     var search by remember { mutableStateOf("") }
     val visibleCustomers = customers.filter { customer ->
@@ -98,12 +100,17 @@ internal fun CustomersScreen() {
                                 notes = customer.notes
                                 message = "Mengubah data ${customer.companyName}."
                             }) { Text("Edit") }
+                            OutlinedButton(onClick = { historyCustomer = customer }) { Text("Riwayat") }
                             OutlinedButton(onClick = { pendingDelete = customer }) { Text("Hapus") }
                         }
                     }
                 }
             }
         }
+    }
+
+    historyCustomer?.let { customer ->
+        CustomerConversationDialog(customer = customer, onDismiss = { historyCustomer = null })
     }
 
     pendingDelete?.let { customer ->
@@ -123,4 +130,38 @@ internal fun CustomersScreen() {
             }
         )
     }
+}
+
+@Composable
+private fun CustomerConversationDialog(
+    customer: CustomerEntity,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val dao = remember { AgentDatabase.getInstance(context).agentDao() }
+    val messages by dao.observeConversation(customer.phoneNumber).collectAsState(initial = emptyList())
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Riwayat • ${customer.companyName}") },
+        text = {
+            if (messages.isEmpty()) {
+                Text("Belum ada pesan tersimpan untuk nomor ini.")
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(messages, key = { it.messageId }) { message ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(if (message.direction == "INBOUND") "Pesan pelanggan" else "Draf AI / keputusan", fontWeight = FontWeight.Bold)
+                                Text(message.messageText)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Tutup") } }
+    )
 }
