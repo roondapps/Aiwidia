@@ -71,7 +71,7 @@ internal fun LocalModelScreen() {
 
         Text("Mode penggunaan", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { customerMode = false }, enabled = !customerMode && !busy) { Text("Asisten internal") }
+            Button(onClick = { customerMode = false }, enabled = customerMode && !busy) { Text("Asisten internal") }
             Button(onClick = { customerMode = true }, enabled = customerMode.not() && !busy) { Text("Pesan pelanggan") }
         }
         Text(
