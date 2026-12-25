@@ -31,7 +31,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Run unit tests
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Test Rust agent core
+        run: cargo test --workspace
+
+      - name: Build C++ inference bridge
+        run: cmake -S native/llama_bridge -B build/native && cmake --build build/native --config Release
+
+      - name: Run Kotlin unit tests
         run: gradle :core:test testDebugUnitTest
 
       - name: Build debug APK
@@ -63,6 +72,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Test Rust agent core
+        run: cargo test --workspace
+
+      - name: Build C++ inference bridge
+        run: cmake -S native/llama_bridge -B build/native; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cmake --build build/native --config Release
+        shell: pwsh
 
       - name: Build Windows application image
         run: gradle :desktop:createDistributable
