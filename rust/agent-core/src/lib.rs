@@ -76,11 +76,11 @@ fn json_escape(input: &str) -> String {
     let mut out = String::with_capacity(input.len() + 8);
     for ch in input.chars() {
         match ch {
-            '"' => out.push_str("\\\\""),
-            '\\\\' => out.push_str("\\\\\\\\"),
-            '\n' => out.push_str("\\\\n"),
-            '\r' => out.push_str("\\\\r"),
-            '\t' => out.push_str("\\\\t"),
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
             c if c.is_control() => out.push(' '),
             c => out.push(c),
         }
@@ -90,11 +90,12 @@ fn json_escape(input: &str) -> String {
 
 /// C ABI: evaluate one Indonesian customer message and write a compact JSON decision.
 /// Returns bytes required including NUL, or a negative error code.
-/// The caller owns the output buffer and must keep message NUL-terminated.
+/// SAFETY: message must point to a valid NUL-terminated UTF-8 byte string.
+/// output must point to a writable buffer of output_capacity bytes when non-null.
 #[no_mangle]
 pub unsafe extern "C" fn rondapps_agent_evaluate_json(
     message: *const c_char,
-    exact_manual_price_available: bool,
+    exact_manual_price_available: u8,
     output: *mut c_char,
     output_capacity: usize,
 ) -> isize {
@@ -103,7 +104,7 @@ pub unsafe extern "C" fn rondapps_agent_evaluate_json(
     }
     let result = catch_unwind(AssertUnwindSafe(|| {
         let input = CStr::from_ptr(message).to_string_lossy();
-        let decision = evaluate(&input, exact_manual_price_available);
+        let decision = evaluate(&input, exact_manual_price_available != 0);
         let intent = match decision.intent {
             Intent::Greeting => "greeting",
             Intent::PriceInquiry => "price_inquiry",
@@ -118,7 +119,7 @@ pub unsafe extern "C" fn rondapps_agent_evaluate_json(
             Handling::OwnerReviewRequired => "owner_review_required",
         };
         let json = format!(
-            "{{\\"intent\\":\\"{}\\",\\"handling\\":\\"{}\\",\\"reason\\":\\"{}\\"}}",
+            "{{\"intent\":\"{}\",\"handling\":\"{}\",\"reason\":\"{}\"}}",
             intent, handling, json_escape(decision.reason)
         );
         let bytes = json.as_bytes();
