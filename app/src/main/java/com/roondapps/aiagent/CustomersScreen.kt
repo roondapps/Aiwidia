@@ -37,6 +37,11 @@ internal fun CustomersScreen() {
     var notes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("Data pelanggan tersimpan hanya di perangkat ini.") }
     var pendingDelete by remember { mutableStateOf<CustomerEntity?>(null) }
+    var editingId by remember { mutableStateOf<Long?>(null) }
+    var search by remember { mutableStateOf("") }
+    val visibleCustomers = customers.filter { customer ->
+        listOf(customer.companyName, customer.contactName, customer.phoneNumber).any { it.contains(search, ignoreCase = true) }
+    }
 
     Column(
         Modifier.fillMaxSize().padding(16.dp),
@@ -44,6 +49,7 @@ internal fun CustomersScreen() {
     ) {
         Text("Data Pelanggan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("Catat pelanggan konveksi secara manual. Belum ada sinkronisasi antarperangkat.")
+        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("Cari nama, kontak, atau nomor") }, singleLine = true)
         OutlinedTextField(company, { company = it }, Modifier.fillMaxWidth(), label = { Text("Nama perusahaan / pelanggan") }, singleLine = true)
         OutlinedTextField(contact, { contact = it }, Modifier.fillMaxWidth(), label = { Text("Nama kontak (opsional)") }, singleLine = true)
         OutlinedTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == '-' || ch == ' ' } }, Modifier.fillMaxWidth(), label = { Text("Nomor telepon / WhatsApp") }, singleLine = true)
@@ -53,6 +59,7 @@ internal fun CustomersScreen() {
                 scope.launch {
                     dao.saveCustomer(
                         CustomerEntity(
+                            id = editingId ?: 0,
                             companyName = company.trim(),
                             contactName = contact.trim(),
                             phoneNumber = phone.trim(),
@@ -60,6 +67,7 @@ internal fun CustomersScreen() {
                         )
                     )
                     company = ""
+                    editingId = null
                     contact = ""
                     phone = ""
                     notes = ""
@@ -67,21 +75,29 @@ internal fun CustomersScreen() {
                 }
             },
             enabled = company.isNotBlank() && phone.isNotBlank()
-        ) { Text("Simpan pelanggan") }
+        ) { Text(if (editingId == null) "Simpan pelanggan" else "Perbarui pelanggan") }
         Text(message, style = MaterialTheme.typography.bodySmall)
         Text("Pelanggan tersimpan: ${customers.size}", fontWeight = FontWeight.Bold)
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(customers, key = { it.id }) { customer ->
+            items(visibleCustomers, key = { it.id }) { customer ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(customer.companyName, fontWeight = FontWeight.Bold)
                         if (customer.contactName.isNotBlank()) Text("Kontak: ${customer.contactName}")
                         Text("Telepon: ${customer.phoneNumber}")
                         if (customer.notes.isNotBlank()) Text(customer.notes, style = MaterialTheme.typography.bodySmall)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = {
+                                editingId = customer.id
+                                company = customer.companyName
+                                contact = customer.contactName
+                                phone = customer.phoneNumber
+                                notes = customer.notes
+                                message = "Mengubah data ${customer.companyName}."
+                            }) { Text("Edit") }
                             OutlinedButton(onClick = { pendingDelete = customer }) { Text("Hapus") }
                         }
                     }
