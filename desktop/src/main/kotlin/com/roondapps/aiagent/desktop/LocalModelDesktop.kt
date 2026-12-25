@@ -36,8 +36,8 @@ internal object LocalModelDesktop {
     fun generate(prompt: String): String {
         val lib = native ?: return "Runtime llama.cpp belum tersedia."
         return runCatching {
-            Memory(64 * 1024L).use { output ->
-                val result = lib.rondapps_llm_generate(prompt, output, 64 * 1024L)
+            Memory(256 * 1024L).use { output ->
+                val result = lib.rondapps_llm_generate(prompt, output, 256 * 1024L)
                 if (result == 0) output.getString(0, "UTF-8")
                 else "Inferensi lokal gagal (kode $result)."
             }
