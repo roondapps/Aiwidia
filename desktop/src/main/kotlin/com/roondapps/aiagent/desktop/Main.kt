@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val navigationItems = listOf("Ringkasan", "Percakapan", "Pelanggan", "Katalog & Harga", "Pesanan", "Pengaturan")
 
