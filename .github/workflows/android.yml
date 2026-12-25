@@ -37,6 +37,18 @@ jobs:
       - name: Test Rust agent core
         run: cargo test --workspace
 
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK toolchain
+        run: sdkmanager --install "ndk;27.2.12479018"
+
+      - name: Build Rust agent for Android ARM64
+        run: |
+          cargo install cargo-ndk --locked
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          cargo ndk -t arm64-v8a -o app/src/main/jniLibs build --release -p rondapps-agent-core
+
       - name: Build C++ inference bridge
         run: cmake -S native/llama_bridge -B build/native && cmake --build build/native --config Release
 
@@ -45,6 +57,14 @@ jobs:
 
       - name: Build debug APK
         run: gradle assembleDebug
+
+      - name: Upload Rust Android ARM64 library
+        uses: actions/upload-artifact@v4
+        with:
+          name: rondapps-agent-rust-android-arm64
+          path: app/src/main/jniLibs/arm64-v8a/librondapps_agent_core.so
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -82,6 +102,17 @@ jobs:
       - name: Build C++ inference bridge
         run: cmake -S native/llama_bridge -B build/native; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cmake --build build/native --config Release
         shell: pwsh
+
+      - name: Build Rust agent DLL for Windows x64
+        run: cargo build --release -p rondapps-agent-core
+
+      - name: Upload Rust Windows x64 library
+        uses: actions/upload-artifact@v4
+        with:
+          name: rondapps-agent-rust-windows-x64
+          path: target/release/rondapps_agent_core.dll
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Build Windows application image
         run: gradle :desktop:createDistributable
