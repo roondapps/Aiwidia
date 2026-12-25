@@ -5,6 +5,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -70,7 +72,7 @@ internal fun LocalModelScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("AI Lokal (llama.cpp)", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("Pilih model berformat GGUF dari penyimpanan. File akan disalin ke folder privat aplikasi.")
         Button(onClick = { picker.launch(arrayOf("application/octet-stream", "*/*")) }, enabled = !busy) {
@@ -87,6 +89,22 @@ internal fun LocalModelScreen() {
             if (customerMode) "Mode pelanggan: Rust wajib memeriksa pesan terlebih dahulu. Jika perlu persetujuan pemilik, model tidak dijalankan."
             else "Mode internal: AI membantu pekerjaan internal. Hasil tetap draf dan tidak boleh dikirim otomatis kepada pelanggan."
         )
+
+        if (!customerMode) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Riwayat asisten internal", fontWeight = FontWeight.Bold)
+                    if (internalHistory.isEmpty()) {
+                        Text("Belum ada percakapan tersimpan.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        internalHistory.takeLast(10).forEach { message ->
+                            Text(if (message.direction == "INBOUND") "Anda" else "Aiwidia", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+                            Text(message.messageText, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        }
 
         OutlinedTextField(
             value = prompt,
