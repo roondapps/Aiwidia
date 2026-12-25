@@ -67,7 +67,7 @@ Java_com_roondapps_aiagent_AgentCoreNative_generateLocal(
     if (prompt == nullptr) return env->NewStringUTF("Prompt kosong.");
     const char* input = env->GetStringUTFChars(prompt, nullptr);
     if (input == nullptr) return env->NewStringUTF("Gagal membaca prompt.");
-    std::vector<char> output(32768, '\0');
+    std::vector<char> output(256 * 1024, '\0');
     const int result = rondapps_llm_generate(input, output.data(), output.size());
     env->ReleaseStringUTFChars(prompt, input);
     if (result == 0) return env->NewStringUTF(output.data());
