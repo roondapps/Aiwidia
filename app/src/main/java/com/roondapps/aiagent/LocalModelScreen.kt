@@ -14,6 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import com.roondapps.aiagent.data.AgentDatabase
+import com.roondapps.aiagent.data.MessageEntity
+import java.util.UUID
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +31,8 @@ import java.io.File
 internal fun LocalModelScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val dao = remember { AgentDatabase.getInstance(context).agentDao() }
+    val internalHistory by dao.observeConversation(INTERNAL_THREAD).collectAsState(initial = emptyList())
     var prompt by remember { mutableStateOf("") }
     var output by remember { mutableStateOf("Pilih model GGUF untuk memulai inferensi lokal.") }
     var status by remember { mutableStateOf("Model belum dimuat") }
@@ -106,7 +111,19 @@ internal fun LocalModelScreen() {
                                     "DRAF (belum dikirim)\n" + AgentCoreNative.generateLocal(if (customerMode) "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt" else "Anda adalah asisten internal RONDAPPS. Jawab selalu dalam Bahasa Indonesia, jelas dan praktis. Jangan mengarang fakta bisnis, harga, stok, atau tenggat. Tandai hal yang belum diketahui. Permintaan: $prompt")
                                 }
                             } else {
-                                "DRAF INTERNAL\n" + AgentCoreNative.generateLocal("Anda adalah asisten internal RONDAPPS untuk bisnis konveksi custom. Jawab selalu dalam Bahasa Indonesia yang jelas, sopan, dan praktis. Jangan mengarang harga, diskon, stok, jumlah, status pesanan, atau tanggal. Jika data tidak tersedia, katakan bahwa data belum tersedia dan minta verifikasi pemilik. Berikan langkah kerja yang terstruktur bila diminta. Semua keluaran adalah draf internal, bukan keputusan atau persetujuan bisnis.\n\nPermintaan: $prompt")
+                                val recentContext = internalHistory.takeLast(8).joinToString("\n") { message ->
+                                    val role = if (message.direction == "INBOUND") "Pengguna" else "Asisten"
+                                    "$role: ${message.messageText}"
+                                }
+                                val fullPrompt = buildString {
+                                    append("Anda adalah asisten internal RONDAPPS untuk bisnis konveksi custom. Jawab selalu dalam Bahasa Indonesia yang jelas, sopan, dan praktis. Jangan mengarang harga, diskon, stok, jumlah, status pesanan, atau tanggal. Jika data tidak tersedia, katakan bahwa data belum tersedia dan minta verifikasi pemilik. Berikan langkah kerja yang terstruktur bila diminta. Semua keluaran adalah draf internal, bukan keputusan atau persetujuan bisnis.\n\n")
+                                    if (recentContext.isNotBlank()) append("Konteks percakapan sebelumnya:\n$recentContext\n\n")
+                                    append("Permintaan terbaru: $prompt")
+                                }
+                                val answer = AgentCoreNative.generateLocal(fullPrompt)
+                                dao.saveMessage(MessageEntity(UUID.randomUUID().toString(), INTERNAL_THREAD, prompt, "INBOUND"))
+                                dao.saveMessage(MessageEntity(UUID.randomUUID().toString(), INTERNAL_THREAD, answer, "OUTBOUND"))
+                                "DRAF INTERNAL\n$answer"
                             }
                         }.getOrElse { "Proses gagal dengan aman: " + (it.message ?: "kesalahan tidak diketahui") }
                     }
@@ -136,4 +153,6 @@ internal fun LocalModelScreen() {
         }
         Text("Harga, diskon, stok, tanggal pengiriman, negosiasi, keluhan, dan persetujuan pesanan tidak boleh diputuskan AI. Katalog harga manual belum terhubung, sehingga pertanyaan harga selalu ditahan untuk pemilik.")
     }
+
+private const val INTERNAL_THREAD = "__internal_assistant__"
 }
