@@ -153,6 +153,6 @@ internal fun LocalModelScreen() {
         }
         Text("Harga, diskon, stok, tanggal pengiriman, negosiasi, keluhan, dan persetujuan pesanan tidak boleh diputuskan AI. Katalog harga manual belum terhubung, sehingga pertanyaan harga selalu ditahan untuk pemilik.")
     }
+}
 
 private const val INTERNAL_THREAD = "__internal_assistant__"
-}
