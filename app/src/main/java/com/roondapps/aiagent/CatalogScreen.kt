@@ -64,6 +64,10 @@ internal fun CatalogScreen() {
             onClick = {
                 val parsedPrice = if (price.isBlank()) null else price.toLongOrNull()
                 scope.launch {
+                    if (dao.countProductNameConflicts(name.trim(), editingId ?: 0L) > 0) {
+                        message = "Nama produk sudah ada. Gunakan nama yang berbeda agar harga tidak tertukar."
+                        return@launch
+                    }
                     runCatching {
                         dao.saveProduct(
                             ProductEntity(
