@@ -99,7 +99,7 @@ internal fun LocalModelScreen() {
                                 if (handling != "auto_reply_allowed") {
                                     "DITAHAN — tidak dibuat jawaban otomatis.\nAlasan: $reason\n\nTeruskan pesan ini kepada pemilik untuk diperiksa."
                                 } else {
-                                    "DRAF (belum dikirim)\n" + AgentCoreNative.generateLocal(prompt)
+                                    "DRAF (belum dikirim)\n" + AgentCoreNative.generateLocal(if (customerMode) "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt" else "Anda adalah asisten internal RONDAPPS. Jawab selalu dalam Bahasa Indonesia, jelas dan praktis. Jangan mengarang fakta bisnis, harga, stok, atau tenggat. Tandai hal yang belum diketahui. Permintaan: $prompt")
                                 }
                             } else {
                                 "DRAF INTERNAL\n" + AgentCoreNative.generateLocal(prompt)
