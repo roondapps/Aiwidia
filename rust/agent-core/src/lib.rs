@@ -1,3 +1,8 @@
+use std::ffi::CStr;
+use std::os::raw::c_char;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::ptr;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Intent { Greeting, PriceInquiry, OrderRequest, Negotiation, Complaint, GeneralQuestion, Unknown }
 
@@ -65,6 +70,71 @@ fn contains_any(text: &str, terms: &[&str]) -> bool {
 
 fn handoff(intent: Intent, reason: &'static str) -> Decision {
     Decision { intent, handling: Handling::OwnerReviewRequired, reason }
+}
+
+fn json_escape(input: &str) -> String {
+    let mut out = String::with_capacity(input.len() + 8);
+    for ch in input.chars() {
+        match ch {
+            '"' => out.push_str("\\\\""),
+            '\\\\' => out.push_str("\\\\\\\\"),
+            '\n' => out.push_str("\\\\n"),
+            '\r' => out.push_str("\\\\r"),
+            '\t' => out.push_str("\\\\t"),
+            c if c.is_control() => out.push(' '),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// C ABI: evaluate one Indonesian customer message and write a compact JSON decision.
+/// Returns bytes required including NUL, or a negative error code.
+/// The caller owns the output buffer and must keep message NUL-terminated.
+#[no_mangle]
+pub unsafe extern "C" fn rondapps_agent_evaluate_json(
+    message: *const c_char,
+    exact_manual_price_available: bool,
+    output: *mut c_char,
+    output_capacity: usize,
+) -> isize {
+    if message.is_null() {
+        return -1;
+    }
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let input = CStr::from_ptr(message).to_string_lossy();
+        let decision = evaluate(&input, exact_manual_price_available);
+        let intent = match decision.intent {
+            Intent::Greeting => "greeting",
+            Intent::PriceInquiry => "price_inquiry",
+            Intent::OrderRequest => "order_request",
+            Intent::Negotiation => "negotiation",
+            Intent::Complaint => "complaint",
+            Intent::GeneralQuestion => "general_question",
+            Intent::Unknown => "unknown",
+        };
+        let handling = match decision.handling {
+            Handling::AutoReplyAllowed => "auto_reply_allowed",
+            Handling::OwnerReviewRequired => "owner_review_required",
+        };
+        let json = format!(
+            "{{\\"intent\\":\\"{}\\",\\"handling\\":\\"{}\\",\\"reason\\":\\"{}\\"}}",
+            intent, handling, json_escape(decision.reason)
+        );
+        let bytes = json.as_bytes();
+        let required = bytes.len() + 1;
+        if !output.is_null() && output_capacity >= required {
+            ptr::copy_nonoverlapping(bytes.as_ptr(), output.cast::<u8>(), bytes.len());
+            *output.add(bytes.len()) = 0;
+        }
+        required as isize
+    }));
+    result.unwrap_or(-2)
+}
+
+#[no_mangle]
+pub extern "C" fn rondapps_agent_api_version() -> u32 {
+    1
 }
 
 #[cfg(test)]
