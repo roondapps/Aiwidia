@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -95,7 +97,7 @@ private fun AgentApp() {
         ) { padding ->
             when (selectedTab) {
                 0 -> DashboardScreen(Modifier.padding(padding))
-                1 -> PlaceholderScreen("Chat", "Percakapan WhatsApp akan tersedia pada fase integrasi.")
+                1 -> AgentTestScreen()
                 2 -> PlaceholderScreen("Data Bisnis", "Katalog, daftar harga manual, pelanggan, dan pesanan akan dibangun pada fase berikutnya.")
                 else -> PlaceholderScreen("Pengaturan", "Pengaturan AI lokal, koneksi, dan perangkat akan dibangun bertahap.")
             }
@@ -103,6 +105,26 @@ private fun AgentApp() {
     }
 }
 
+@Composable
+private fun AgentTestScreen() {
+    var message by remember { androidx.compose.runtime.mutableStateOf("") }
+    var result by remember { androidx.compose.runtime.mutableStateOf("Masukkan pesan contoh untuk menguji aturan keamanan Rust Agent Core.") }
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Uji Agent Core", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Pesan diproses oleh Rust secara lokal. Modul ini menguji klasifikasi dan aturan eskalasi, bukan menghasilkan jawaban AI.")
+        OutlinedTextField(value = message, onValueChange = { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Pesan pelanggan") }, placeholder = { Text("Contoh: Halo, selamat pagi") }, minLines = 2)
+        Button(onClick = {
+            result = if (message.isBlank()) "Masukkan pesan terlebih dahulu." else runCatching { AgentCoreNative.evaluateJson(message, false) }.getOrElse { "Rust Agent Core belum dapat dimuat: " + it.message }
+        }, enabled = message.isNotBlank()) { Text("Analisis pesan") }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Hasil keputusan", fontWeight = FontWeight.Bold)
+                Text(result)
+            }
+        }
+        Text("Catatan: harga belum dapat dijawab otomatis karena daftar harga manual belum dihubungkan. Negosiasi, keluhan, dan pesanan tetap memerlukan persetujuan pemilik.")
+    }
+}
 @Composable
 private fun DashboardScreen(modifier: Modifier = Modifier) {
     val items = listOf(
