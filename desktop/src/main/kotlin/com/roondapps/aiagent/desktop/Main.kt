@@ -1,0 +1,130 @@
+package com.roondapps.aiagent.desktop
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+
+private val navigationItems = listOf("Ringkasan", "Percakapan", "Pelanggan", "Katalog & Harga", "Pesanan", "Pengaturan")
+
+fun main() = application {
+    Window(
+        onCloseRequest = ::exitApplication,
+        title = "RONDAPPS AI Agent"
+    ) {
+        DesktopAgentApp()
+    }
+}
+
+@Composable
+private fun DesktopAgentApp() {
+    var selectedPage by remember { mutableStateOf("Ringkasan") }
+    MaterialTheme(colorScheme = darkColorScheme(
+        primary = Color(0xFF8AB4F8),
+        secondary = Color(0xFF80CBC4),
+        background = Color(0xFF101318),
+        surface = Color(0xFF191E26)
+    )) {
+        Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Column(
+                Modifier.width(238.dp).fillMaxHeight()
+                    .background(Color(0xFF171C23)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("RONDAPPS", fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("AI AGENT KONVEKSI", fontSize = 11.sp, color = Color.LightGray)
+                Spacer(Modifier.height(18.dp))
+                navigationItems.forEach { item ->
+                    Button(
+                        onClick = { selectedPage = item },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (selectedPage == item) "●  $item" else item)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text("Versi desktop 0.1.0", fontSize = 11.sp, color = Color.Gray)
+                Text("Windows 10 / 11", fontSize = 11.sp, color = Color.Gray)
+            }
+
+            Column(
+                Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(30.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Text(selectedPage, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text("Asisten administrasi digital untuk bisnis konveksi custom dan pelanggan perusahaan.")
+                if (selectedPage == "Ringkasan") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        StatusCard("AI lokal", "Belum dipasang", "Runtime model akan diintegrasikan pada fase AI.")
+                        StatusCard("WhatsApp", "Belum terhubung", "Menunggu integrasi resmi WhatsApp Cloud API.")
+                        StatusCard("Database", "Fondasi tersedia", "Data lokal desktop akan dikembangkan.")
+                    }
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Prinsip operasional", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("• Harga hanya menggunakan daftar harga yang dimasukkan pemilik.")
+                            Text("• AI tidak boleh mengarang harga, diskon, stok, atau tanggal selesai.")
+                            Text("• Negosiasi, keluhan, dan hal yang tidak pasti diteruskan kepada pemilik.")
+                            Text("• Bahasa komunikasi utama: Bahasa Indonesia.")
+                        }
+                    }
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Status pengembangan", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Aplikasi desktop Windows sudah memiliki kerangka antarmuka.")
+                            Text("Fitur AI lokal dan koneksi WhatsApp belum aktif. Jangan gunakan sebagai layanan pelanggan produksi sebelum integrasi dan pengujian selesai.")
+                        }
+                    }
+                } else {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(selectedPage, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Modul ini disiapkan dalam kerangka desktop. Fungsi penyimpanan, AI, dan sinkronisasi akan diaktifkan bertahap setelah fondasi lintas platform stabil.")
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("RONDAPPS AI Agent • Windows Desktop", color = Color.Gray, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusCard(title: String, status: String, detail: String) {
+    Card(
+        Modifier.weight(1f).height(150.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, color = MaterialTheme.colorScheme.secondary, fontSize = 13.sp)
+            Text(status, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(detail, fontSize = 12.sp, color = Color.LightGray)
+        }
+    }
+}
