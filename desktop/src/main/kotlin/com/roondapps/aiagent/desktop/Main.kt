@@ -18,7 +18,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
@@ -34,10 +33,7 @@ import androidx.compose.ui.window.application
 private val navigationItems = listOf("Ringkasan", "Percakapan", "Pelanggan", "Katalog & Harga", "Pesanan", "Pengaturan")
 
 fun main() = application {
-    Window(
-        onCloseRequest = ::exitApplication,
-        title = "RONDAPPS AI Agent"
-    ) {
+    Window(onCloseRequest = ::exitApplication, title = "RONDAPPS AI Agent") {
         DesktopAgentApp()
     }
 }
@@ -53,18 +49,14 @@ private fun DesktopAgentApp() {
     )) {
         Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Column(
-                Modifier.width(238.dp).fillMaxHeight()
-                    .background(Color(0xFF171C23)).padding(18.dp),
+                Modifier.width(238.dp).fillMaxHeight().background(Color(0xFF171C23)).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("RONDAPPS", fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text("AI AGENT KONVEKSI", fontSize = 11.sp, color = Color.LightGray)
                 Spacer(Modifier.height(18.dp))
                 navigationItems.forEach { item ->
-                    Button(
-                        onClick = { selectedPage = item },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    Button(onClick = { selectedPage = item }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (selectedPage == item) "●  $item" else item)
                     }
                 }
@@ -72,7 +64,6 @@ private fun DesktopAgentApp() {
                 Text("Versi desktop 0.1.0", fontSize = 11.sp, color = Color.Gray)
                 Text("Windows 10 / 11", fontSize = 11.sp, color = Color.Gray)
             }
-
             Column(
                 Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(30.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -81,7 +72,7 @@ private fun DesktopAgentApp() {
                 Text("Asisten administrasi digital untuk bisnis konveksi custom dan pelanggan perusahaan.")
                 if (selectedPage == "Ringkasan") {
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        StatusCard("AI lokal", "Belum dipasang", "Runtime model akan diintegrasikan pada fase AI.")
+                        StatusCard("AI lokal", "Runtime tersedia", "Muat model GGUF pada perangkat.")
                         StatusCard("WhatsApp", "Belum terhubung", "Menunggu integrasi resmi WhatsApp Cloud API.")
                         StatusCard("Database", "Fondasi tersedia", "Data lokal desktop akan dikembangkan.")
                     }
@@ -97,8 +88,8 @@ private fun DesktopAgentApp() {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Status pengembangan", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            Text("Aplikasi desktop Windows sudah memiliki kerangka antarmuka.")
-                            Text("Fitur AI lokal dan koneksi WhatsApp belum aktif. Jangan gunakan sebagai layanan pelanggan produksi sebelum integrasi dan pengujian selesai.")
+                            Text("AI lokal berbasis GGUF tersedia sebagai fondasi inferensi.")
+                            Text("Koneksi WhatsApp, database operasional, dan sinkronisasi belum aktif. Jangan gunakan sebagai layanan pelanggan produksi sebelum integrasi dan pengujian selesai.")
                         }
                     }
                 } else if (selectedPage == "Percakapan") {
@@ -139,7 +130,7 @@ private fun AgentCoreTestScreen() {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Uji aturan bisnis lokal", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text("Mesin Rust mengklasifikasikan pesan dan menentukan apakah perlu ditangani pemilik. Ini belum merupakan AI generatif.")
+            Text("Mesin Rust mengklasifikasikan pesan dan menentukan apakah perlu ditangani pemilik. Ini bukan AI generatif.")
             OutlinedTextField(value = message, onValueChange = { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Pesan pelanggan") }, minLines = 2)
             Button(onClick = { result = if (message.isBlank()) "Masukkan pesan terlebih dahulu." else AgentCoreDesktop.evaluate(message) }, enabled = message.isNotBlank()) {
                 Text("Analisis pesan")
@@ -158,6 +149,7 @@ private fun LocalModelDesktopScreen() {
     var result by remember { mutableStateOf("Pilih file GGUF untuk menguji inferensi lokal.") }
     var loaded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var customerMode by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Card(Modifier.fillMaxWidth()) {
@@ -184,17 +176,41 @@ private fun LocalModelDesktopScreen() {
                     busy = false
                 }
             }, enabled = modelPath.isNotBlank() && !busy) { Text("Muat model") }
+
+            Text("Mode penggunaan", fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { customerMode = false }, enabled = customerMode && !busy) { Text("Asisten internal") }
+                Button(onClick = { customerMode = true }, enabled = !customerMode && !busy) { Text("Pesan pelanggan") }
+            }
+            Text(if (customerMode) "Mode pelanggan: Rust memeriksa pesan sebelum inferensi. Jika perlu persetujuan pemilik, model tidak dijalankan."
+                else "Mode internal: hasil AI hanya draf internal, bukan pesan yang dikirim ke pelanggan.")
+
             OutlinedTextField(value = prompt, onValueChange = { prompt = it }, modifier = Modifier.fillMaxWidth(),
-                label = { Text("Instruksi Bahasa Indonesia") }, minLines = 2)
+                label = { Text(if (customerMode) "Pesan dari pelanggan" else "Instruksi internal") }, minLines = 2)
             Button(onClick = {
                 scope.launch {
                     busy = true
-                    result = withContext(kotlinx.coroutines.Dispatchers.IO) { LocalModelDesktop.generate(prompt) }
+                    result = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            if (customerMode) {
+                                val decision = AgentCoreDesktop.evaluate(prompt)
+                                if (!decision.contains("\"handling\":\"auto_reply_allowed\"")) {
+                                    "DITAHAN — tidak dibuat draf balasan otomatis.\nHasil pemeriksaan Rust: $decision\n\nTeruskan pesan kepada pemilik."
+                                } else {
+                                    "DRAF (belum dikirim)\n" + LocalModelDesktop.generate(prompt)
+                                }
+                            } else {
+                                "DRAF INTERNAL\n" + LocalModelDesktop.generate(prompt)
+                            }
+                        }.getOrElse { "Proses gagal dengan aman: " + (it.message ?: "kesalahan tidak diketahui") }
+                    }
                     busy = false
                 }
-            }, enabled = loaded && prompt.isNotBlank() && !busy) { Text(if (busy) "Memproses..." else "Jalankan AI lokal") }
+            }, enabled = loaded && prompt.isNotBlank() && !busy) {
+                Text(if (busy) "Memproses..." else if (customerMode) "Periksa & buat draf balasan" else "Jalankan AI lokal")
+            }
             Text(result)
-            Text("Jawaban adalah draf. Harga, diskon, stok, tanggal pengiriman, negosiasi, keluhan, dan persetujuan pesanan tetap harus melalui aturan bisnis dan pemilik.", fontSize = 12.sp)
+            Text("Katalog harga manual belum terhubung; pertanyaan harga selalu ditahan. AI tidak menetapkan diskon, stok, tanggal pengiriman, negosiasi, keluhan, atau persetujuan pesanan.", fontSize = 12.sp)
         }
     }
 }
