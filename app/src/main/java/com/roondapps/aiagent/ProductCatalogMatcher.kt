@@ -8,7 +8,7 @@ import java.util.Locale
  * distinct phrase and exactly one active, positively priced product matches.
  * Partial names, duplicate names and ambiguous messages are rejected.
  */
-private fun findUniqueExactPricedProduct(
+internal fun findUniqueExactPricedProduct(
     message: String,
     products: List<ProductEntity>
 ): ProductEntity? {
