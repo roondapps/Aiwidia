@@ -59,21 +59,27 @@ internal fun CustomersScreen() {
         Button(
             onClick = {
                 scope.launch {
-                    dao.saveCustomer(
-                        CustomerEntity(
-                            id = editingId ?: 0,
-                            companyName = company.trim(),
-                            contactName = contact.trim(),
-                            phoneNumber = phone.trim(),
-                            notes = notes.trim()
+                    val normalizedPhone = phone.trim()
+                    val conflicts = dao.countCustomerPhoneConflicts(normalizedPhone, editingId ?: 0L)
+                    if (conflicts > 0) {
+                        message = "Nomor telepon ini sudah digunakan pelanggan lain. Periksa kembali nomor tersebut."
+                    } else {
+                        dao.saveCustomer(
+                            CustomerEntity(
+                                id = editingId ?: 0,
+                                companyName = company.trim(),
+                                contactName = contact.trim(),
+                                phoneNumber = normalizedPhone,
+                                notes = notes.trim()
+                            )
                         )
-                    )
-                    company = ""
-                    editingId = null
-                    contact = ""
-                    phone = ""
-                    notes = ""
-                    message = "Pelanggan berhasil disimpan."
+                        company = ""
+                        editingId = null
+                        contact = ""
+                        phone = ""
+                        notes = ""
+                        message = "Pelanggan berhasil disimpan."
+                    }
                 }
             },
             enabled = company.isNotBlank() && phone.isNotBlank()
