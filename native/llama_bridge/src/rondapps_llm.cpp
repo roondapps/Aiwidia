@@ -136,7 +136,8 @@ extern "C" int rondapps_llm_generate(const char * prompt, char * output, std::si
     }
 
     std::size_t used = 0;
-    const llama_token eos = llama_vocab_eos(g_vocab);\n    const llama_token eot = llama_vocab_eot(g_vocab);
+    const llama_token eos = llama_vocab_eos(g_vocab);
+    const llama_token eot = llama_vocab_eot(g_vocab);
     constexpr int32_t max_new_tokens = 192;
     for (int32_t step = 0; step < max_new_tokens; ++step) {
         const llama_token token = llama_sampler_sample(g_sampler, g_context, -1);
