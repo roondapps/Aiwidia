@@ -48,6 +48,9 @@ interface AgentDao {
     @Query("SELECT * FROM customers ORDER BY companyName COLLATE NOCASE")
     fun observeCustomers(): Flow<List<CustomerEntity>>
 
+    @Query("SELECT * FROM customers WHERE phoneNumber = :phone LIMIT 1")
+    suspend fun findCustomerByPhone(phone: String): CustomerEntity?
+
     @Query("DELETE FROM customers WHERE id = :customerId")
     suspend fun deleteCustomer(customerId: Long)
 
