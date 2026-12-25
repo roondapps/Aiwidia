@@ -106,7 +106,7 @@ internal fun LocalModelScreen() {
                                     "DRAF (belum dikirim)\n" + AgentCoreNative.generateLocal(if (customerMode) "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt" else "Anda adalah asisten internal RONDAPPS. Jawab selalu dalam Bahasa Indonesia, jelas dan praktis. Jangan mengarang fakta bisnis, harga, stok, atau tenggat. Tandai hal yang belum diketahui. Permintaan: $prompt")
                                 }
                             } else {
-                                "DRAF INTERNAL\n" + AgentCoreNative.generateLocal(prompt)
+                                "DRAF INTERNAL\n" + AgentCoreNative.generateLocal("Anda adalah asisten internal RONDAPPS untuk bisnis konveksi custom. Jawab selalu dalam Bahasa Indonesia yang jelas, sopan, dan praktis. Jangan mengarang harga, diskon, stok, jumlah, status pesanan, atau tanggal. Jika data tidak tersedia, katakan bahwa data belum tersedia dan minta verifikasi pemilik. Berikan langkah kerja yang terstruktur bila diminta. Semua keluaran adalah draf internal, bukan keputusan atau persetujuan bisnis.\\n\\nPermintaan: $prompt")
                             }
                         }.getOrElse { "Proses gagal dengan aman: " + (it.message ?: "kesalahan tidak diketahui") }
                     }
