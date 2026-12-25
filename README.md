@@ -15,7 +15,7 @@ Aplikasi asisten administrasi untuk bisnis konveksi custom yang melayani perusah
 - Rust menjadi agent core: intent routing, aturan bisnis, eskalasi pemilik, dan orkestrasi.
 - C++ menjadi native inference backend melalui C ABI; target implementasi model adalah llama.cpp + GGUF.
 - Kotlin/Compose tetap menangani UI Android dan Windows.
-- Status saat ini: Rust safety core dan tesnya sudah dibuat; C++ bridge masih stub eksplisit dan mengembalikan status backend belum tersedia. llama.cpp belum ditautkan dan AI belum bisa dijalankan.
+- Status saat ini: Rust safety core memiliki C ABI stabil (`rondapps_agent_evaluate_json`) dan tes buffer/JSON. CI membangun Rust `.so` untuk Android ARM64 dan `.dll` untuk Windows x64. C++ bridge masih stub eksplisit dan mengembalikan status backend belum tersedia. llama.cpp belum ditautkan dan AI belum bisa dijalankan.
 - Modul Kotlin :core dipertahankan sementara sampai adapter Rust aktif di kedua platform dan tes kesetaraan lulus.
 
 ## Arsitektur target
@@ -42,6 +42,12 @@ Aplikasi asisten administrasi untuk bisnis konveksi custom yang melayani perusah
 - Android: fondasi dashboard, database lokal awal, dan pipeline APK.
 - Windows: kerangka desktop dengan navigasi dan dashboard awal.
 - AI lokal dan WhatsApp belum aktif. Antarmuka awal bukan layanan produksi dan belum menyinkronkan data antarperangkat.
+
+## Native libraries
+- Header Rust C ABI: `native/rust_agent/include/rondapps_agent.h`.
+- Android ARM64 library artifact: `rondapps-agent-rust-android-arm64`.
+- Windows x64 library artifact: `rondapps-agent-rust-windows-x64`.
+- Rust library artifacts are build outputs; the application UI has not yet loaded or called them.
 
 ## Build
 - Android: workflow artifact `rondapps-ai-agent-debug`.
