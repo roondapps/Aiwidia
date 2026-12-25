@@ -108,6 +108,12 @@ jobs:
       - name: Build Rust agent DLL for Windows x64
         run: cargo build --release -p rondapps-agent-core
 
+      - name: Package Rust agent DLL as desktop resource
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop/src/main/resources/native/windows-x64 | Out-Null
+          Copy-Item target/release/rondapps_agent_core.dll desktop/src/main/resources/native/windows-x64/rondapps_agent_core.dll
+        shell: pwsh
+
       - name: Upload Rust Windows x64 library
         uses: actions/upload-artifact@v4
         with:
