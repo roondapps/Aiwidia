@@ -37,12 +37,12 @@ jobs:
       - name: Test Rust agent core
         run: cargo test --workspace
 
-      - name: Install Android NDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            ndk;27.2.12479018
-            cmake;3.22.1
+      - name: Install Android NDK and CMake
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Build Rust agent for Android ARM64
         run: |
