@@ -57,7 +57,7 @@ extern "C" int rondapps_llm_initialize(const char * model_path) {
     }
 
     llama_context_params context_params = llama_context_default_params();
-    context_params.n_ctx = 2048;
+    context_params.n_ctx = 4096;
     context_params.n_batch = 512;
     context_params.n_ubatch = 256;
     context_params.n_threads = thread_count();
@@ -171,7 +171,7 @@ extern "C" int rondapps_llm_generate(const char * prompt, char * output, std::si
     // occupies token_count positions, so generation is limited to the
     // remaining context slots even when the user submits a very long prompt.
     const int32_t remaining_context = static_cast<int32_t>(llama_n_ctx(g_context)) - token_count;
-    const int32_t max_new_tokens = std::min(192, remaining_context);
+    const int32_t max_new_tokens = std::min(2048, remaining_context);
     for (int32_t step = 0; step < max_new_tokens; ++step) {
         const llama_token token = llama_sampler_sample(g_sampler, g_context, -1);
         if (token == eos || token == eot) {
