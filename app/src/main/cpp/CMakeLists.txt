@@ -9,10 +9,14 @@ add_subdirectory(
 add_library(rondapps_agent_core SHARED IMPORTED)
 set_target_properties(rondapps_agent_core PROPERTIES
     IMPORTED_LOCATION "${CMAKE_CURRENT_LIST_DIR}/../jniLibs/arm64-v8a/librondapps_agent_core.so"
+    IMPORTED_NO_SONAME TRUE
 )
 
 add_library(rondapps_agent_jni SHARED agent_jni.cpp)
 target_compile_features(rondapps_agent_jni PRIVATE cxx_std_17)
+if(ANDROID)
+    target_link_options(rondapps_agent_jni PRIVATE "-Wl,-rpath,$ORIGIN")
+endif()
 target_include_directories(rondapps_agent_jni PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/../../../../native/rust_agent/include"
     "${CMAKE_CURRENT_LIST_DIR}/../../../../native/llama_bridge/include"
