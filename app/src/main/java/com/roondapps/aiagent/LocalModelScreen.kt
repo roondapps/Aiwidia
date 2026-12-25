@@ -132,34 +132,31 @@ internal fun LocalModelScreen() {
                                 val handling = decision.optString("handling")
                                 val reason = decision.optString("reason", "Pesan perlu ditinjau pemilik.")
                                 if (handling != "auto_reply_allowed") {
-                                    "DITAHAN — tidak dibuat jawaban otomatis.\nAlasan: $reason\n\nTeruskan pesan ini kepada pemilik untuk diperiksa."
+                                    "DITAHAN — tidak dibuat jawaban otomatis.\\nAlasan: $reason\\n\\nTeruskan pesan ini kepada pemilik untuk diperiksa."
                                 } else if (intent == "price_inquiry") {
                                     val product = requireNotNull(exactProduct)
                                     val formatted = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
                                         .format(requireNotNull(product.manualPrice))
-                                    "DRAF HARGA (belum dikirim)\nHarga ${product.productName} sesuai katalog manual: $formatted.\nKonfirmasi spesifikasi dan jumlah tetap melalui admin."
+                                    "DRAF HARGA (belum dikirim)\\nHarga ${product.productName} sesuai katalog manual: $formatted.\\nKonfirmasi spesifikasi dan jumlah tetap melalui admin."
                                 } else {
-                                    "DRAF (belum dikirim)\n" + AgentCoreNative.generateLocal(
+                                    "DRAF (belum dikirim)\\n" + AgentCoreNative.generateLocal(
                                         "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt"
                                     )
                                 }
                             } else {
-                                    "DRAF (belum dikirim)\n" + AgentCoreNative.generateLocal(if (customerMode) "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt" else "Anda adalah asisten internal RONDAPPS. Jawab selalu dalam Bahasa Indonesia, jelas dan praktis. Jangan mengarang fakta bisnis, harga, stok, atau tenggat. Tandai hal yang belum diketahui. Permintaan: $prompt")
-                                }
-                            } else {
-                                val recentContext = internalHistory.takeLast(8).joinToString("\n") { message ->
+                                val recentContext = internalHistory.takeLast(8).joinToString("\\n") { message ->
                                     val role = if (message.direction == "INBOUND") "Pengguna" else "Asisten"
                                     "$role: ${message.messageText}"
                                 }
                                 val fullPrompt = buildString {
-                                    append("Anda adalah asisten internal RONDAPPS untuk bisnis konveksi custom. Jawab selalu dalam Bahasa Indonesia yang jelas, sopan, dan praktis. Jangan mengarang harga, diskon, stok, jumlah, status pesanan, atau tanggal. Jika data tidak tersedia, katakan bahwa data belum tersedia dan minta verifikasi pemilik. Berikan langkah kerja yang terstruktur bila diminta. Semua keluaran adalah draf internal, bukan keputusan atau persetujuan bisnis.\n\n")
-                                    if (recentContext.isNotBlank()) append("Konteks percakapan sebelumnya:\n$recentContext\n\n")
+                                    append("Anda adalah asisten internal RONDAPPS untuk bisnis konveksi custom. Jawab selalu dalam Bahasa Indonesia yang jelas, sopan, dan praktis. Jangan mengarang harga, diskon, stok, jumlah, status pesanan, atau tanggal. Jika data tidak tersedia, katakan bahwa data belum tersedia dan minta verifikasi pemilik. Berikan langkah kerja yang terstruktur bila diminta. Semua keluaran adalah draf internal, bukan keputusan atau persetujuan bisnis.\\n\\n")
+                                    if (recentContext.isNotBlank()) append("Konteks percakapan sebelumnya:\\n$recentContext\\n\\n")
                                     append("Permintaan terbaru: $prompt")
                                 }
                                 val answer = AgentCoreNative.generateLocal(fullPrompt)
                                 dao.saveMessage(MessageEntity(UUID.randomUUID().toString(), INTERNAL_THREAD, prompt, "INBOUND"))
                                 dao.saveMessage(MessageEntity(UUID.randomUUID().toString(), INTERNAL_THREAD, answer, "OUTBOUND"))
-                                "DRAF INTERNAL\n$answer"
+                                "DRAF INTERNAL\\n$answer"
                             }
                         }.getOrElse { "Proses gagal dengan aman: " + (it.message ?: "kesalahan tidak diketahui") }
                     }
