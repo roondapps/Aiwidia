@@ -45,6 +45,7 @@ internal fun LocalModelScreen() {
     var loaded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var customerMode by remember { mutableStateOf(false) }
+    var customerPhone by remember { mutableStateOf("") }
 
     DisposableEffect(Unit) {
         onDispose { AgentCoreNative.shutdownLocalModel() }
@@ -110,6 +111,17 @@ internal fun LocalModelScreen() {
             }
         }
 
+        if (customerMode) {
+            OutlinedTextField(
+                value = customerPhone,
+                onValueChange = { customerPhone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == '-' || ch == ' ' } },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Nomor pelanggan terdaftar") },
+                supportingText = { Text("Riwayat hanya disimpan jika nomor cocok tepat dengan data pelanggan.") },
+                singleLine = true
+            )
+        }
+
         OutlinedTextField(
             value = prompt,
             onValueChange = { prompt = it },
@@ -124,24 +136,32 @@ internal fun LocalModelScreen() {
                     output = withContext(Dispatchers.IO) {
                         runCatching {
                             if (customerMode) {
-                                val exactProduct = findUniqueExactPricedProduct(prompt, catalogProducts)
-                                val decision = JSONObject(
-                                    AgentCoreNative.evaluateJson(prompt, exactProduct != null)
-                                )
-                                val intent = decision.optString("intent")
-                                val handling = decision.optString("handling")
-                                val reason = decision.optString("reason", "Pesan perlu ditinjau pemilik.")
-                                if (handling != "auto_reply_allowed") {
-                                    "DITAHAN — tidak dibuat jawaban otomatis.\\nAlasan: $reason\\n\\nTeruskan pesan ini kepada pemilik untuk diperiksa."
-                                } else if (intent == "price_inquiry") {
-                                    val product = requireNotNull(exactProduct)
-                                    val formatted = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
-                                        .format(requireNotNull(product.manualPrice))
-                                    "DRAF HARGA (belum dikirim)\\nHarga ${product.productName} sesuai katalog manual: $formatted.\\nKonfirmasi spesifikasi dan jumlah tetap melalui admin."
+                                val customer = dao.findCustomerByPhone(customerPhone.trim())
+                                if (customer == null) {
+                                    "Nomor pelanggan tidak ditemukan. Simpan pelanggan terlebih dahulu atau periksa nomor yang dimasukkan."
                                 } else {
-                                    "DRAF (belum dikirim)\\n" + AgentCoreNative.generateLocal(
-                                        "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt"
+                                    val exactProduct = findUniqueExactPricedProduct(prompt, catalogProducts)
+                                    val decision = JSONObject(
+                                        AgentCoreNative.evaluateJson(prompt, exactProduct != null)
                                     )
+                                    val intent = decision.optString("intent")
+                                    val handling = decision.optString("handling")
+                                    val reason = decision.optString("reason", "Pesan perlu ditinjau pemilik.")
+                                    val draft = if (handling != "auto_reply_allowed") {
+                                        "DITAHAN — tidak dibuat jawaban otomatis.\\nAlasan: $reason\\n\\nTeruskan pesan ini kepada pemilik untuk diperiksa."
+                                    } else if (intent == "price_inquiry") {
+                                        val product = requireNotNull(exactProduct)
+                                        val formatted = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
+                                            .format(requireNotNull(product.manualPrice))
+                                        "DRAF HARGA (belum dikirim)\\nHarga ${product.productName} sesuai katalog manual: $formatted.\\nKonfirmasi spesifikasi dan jumlah tetap melalui admin."
+                                    } else {
+                                        "DRAF (belum dikirim)\\n" + AgentCoreNative.generateLocal(
+                                            "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt"
+                                        )
+                                    }
+                                    dao.saveMessage(MessageEntity(UUID.randomUUID().toString(), customer.phoneNumber, prompt, "INBOUND"))
+                                    dao.saveMessage(MessageEntity(UUID.randomUUID().toString(), customer.phoneNumber, draft, "OUTBOUND"))
+                                    draft
                                 }
                             } else {
                                 val recentContext = internalHistory.takeLast(8).joinToString("\\n") { message ->
