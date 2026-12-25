@@ -148,4 +148,53 @@ private fun AgentCoreTestScreen() {
             Text(result)
         }
     }
+    LocalModelDesktopScreen()
+}
+
+@Composable
+private fun LocalModelDesktopScreen() {
+    var modelPath by remember { mutableStateOf("") }
+    var prompt by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("Pilih file GGUF untuk menguji inferensi lokal.") }
+    var loaded by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("AI Lokal • llama.cpp", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("Model berjalan di komputer. Pilih file GGUF yang sudah tersimpan di perangkat.")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = {
+                    val chooser = javax.swing.JFileChooser()
+                    chooser.dialogTitle = "Pilih model GGUF"
+                    chooser.fileFilter = javax.swing.filechooser.FileNameExtensionFilter("Model GGUF (*.gguf)", "gguf")
+                    if (chooser.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
+                        modelPath = chooser.selectedFile.absolutePath
+                        loaded = false
+                    }
+                }, enabled = !busy) { Text("Pilih file") }
+                Text(modelPath.ifBlank { "Belum ada file dipilih" }, fontSize = 11.sp)
+            }
+            Button(onClick = {
+                scope.launch {
+                    busy = true
+                    result = withContext(kotlinx.coroutines.Dispatchers.IO) { LocalModelDesktop.initialize(modelPath) }
+                    loaded = result == "Model GGUF berhasil dimuat."
+                    busy = false
+                }
+            }, enabled = modelPath.isNotBlank() && !busy) { Text("Muat model") }
+            OutlinedTextField(value = prompt, onValueChange = { prompt = it }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("Instruksi Bahasa Indonesia") }, minLines = 2)
+            Button(onClick = {
+                scope.launch {
+                    busy = true
+                    result = withContext(kotlinx.coroutines.Dispatchers.IO) { LocalModelDesktop.generate(prompt) }
+                    busy = false
+                }
+            }, enabled = loaded && prompt.isNotBlank() && !busy) { Text(if (busy) "Memproses..." else "Jalankan AI lokal") }
+            Text(result)
+            Text("Jawaban adalah draf. Harga, diskon, stok, tanggal pengiriman, negosiasi, keluhan, dan persetujuan pesanan tetap harus melalui aturan bisnis dan pemilik.", fontSize = 12.sp)
+        }
+    }
 }
