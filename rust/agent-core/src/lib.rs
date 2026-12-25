@@ -175,6 +175,40 @@ mod tests {
         assert!(reply.contains("admin"));
     }
     #[test]
+    fn c_abi_returns_json_decision() {
+        use std::ffi::{CStr, CString};
+        let message = CString::new("Halo, selamat pagi").unwrap();
+        let mut output = [0_i8; 512];
+        let written = unsafe {
+            rondapps_agent_evaluate_json(message.as_ptr(), 0, output.as_mut_ptr(), output.len())
+        };
+        assert!(written > 1);
+        let json = unsafe { CStr::from_ptr(output.as_ptr()) }.to_str().unwrap();
+        assert!(json.contains("\\"greeting\\""));
+        assert!(json.contains("\\"auto_reply_allowed\\""));
+    }
+
+    #[test]
+    fn c_abi_reports_required_capacity_without_overflow() {
+        use std::ffi::CString;
+        let message = CString::new("Halo").unwrap();
+        let mut tiny = [0_i8; 2];
+        let required = unsafe {
+            rondapps_agent_evaluate_json(message.as_ptr(), 0, tiny.as_mut_ptr(), tiny.len())
+        };
+        assert!(required > tiny.len() as isize);
+        assert_eq!(tiny[0], 0);
+    }
+
+    #[test]
+    fn c_abi_rejects_null_message() {
+        let result = unsafe {
+            rondapps_agent_evaluate_json(std::ptr::null(), 0, std::ptr::null_mut(), 0)
+        };
+        assert_eq!(result, -1);
+    }
+
+    #[test]
     fn inference_stub_never_claims_model_is_running() {
         assert!(InferenceUnavailable.generate("test").is_err());
     }
