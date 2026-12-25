@@ -51,6 +51,9 @@ interface AgentDao {
     @Query("SELECT * FROM customers WHERE phoneNumber = :phone LIMIT 1")
     suspend fun findCustomerByPhone(phone: String): CustomerEntity?
 
+    @Query("SELECT COUNT(*) FROM customers WHERE phoneNumber = :phone AND id != :excludeId")
+    suspend fun countCustomerPhoneConflicts(phone: String, excludeId: Long): Int
+
     @Query("DELETE FROM customers WHERE id = :customerId")
     suspend fun deleteCustomer(customerId: Long)
 
