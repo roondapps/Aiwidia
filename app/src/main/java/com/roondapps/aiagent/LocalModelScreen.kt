@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.File
 
 @Composable
@@ -31,6 +33,7 @@ internal fun LocalModelScreen() {
     var status by remember { mutableStateOf("Model belum dimuat") }
     var loaded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var customerMode by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -65,11 +68,22 @@ internal fun LocalModelScreen() {
             Text("Pilih file model GGUF")
         }
         Text(status, style = MaterialTheme.typography.bodySmall)
+
+        Text("Mode penggunaan", fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { customerMode = false }, enabled = !customerMode && !busy) { Text("Asisten internal") }
+            Button(onClick = { customerMode = true }, enabled = customerMode.not() && !busy) { Text("Pesan pelanggan") }
+        }
+        Text(
+            if (customerMode) "Mode pelanggan: Rust wajib memeriksa pesan terlebih dahulu. Jika perlu persetujuan pemilik, model tidak dijalankan."
+            else "Mode internal: AI membantu pekerjaan internal. Hasil tetap draf dan tidak boleh dikirim otomatis kepada pelanggan."
+        )
+
         OutlinedTextField(
             value = prompt,
             onValueChange = { prompt = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Instruksi Bahasa Indonesia") },
+            label = { Text(if (customerMode) "Pesan dari pelanggan" else "Instruksi untuk asisten internal") },
             minLines = 3
         )
         Button(
@@ -77,20 +91,35 @@ internal fun LocalModelScreen() {
                 scope.launch {
                     busy = true
                     output = withContext(Dispatchers.IO) {
-                        runCatching { AgentCoreNative.generateLocal(prompt) }
-                            .getOrElse { "Inferensi gagal: " + (it.message ?: "kesalahan tidak diketahui") }
+                        runCatching {
+                            if (customerMode) {
+                                val decision = JSONObject(AgentCoreNative.evaluateJson(prompt, false))
+                                val handling = decision.optString("handling")
+                                val reason = decision.optString("reason", "Pesan perlu ditinjau pemilik.")
+                                if (handling != "auto_reply_allowed") {
+                                    "DITAHAN — tidak dibuat jawaban otomatis.\nAlasan: $reason\n\nTeruskan pesan ini kepada pemilik untuk diperiksa."
+                                } else {
+                                    "DRAF (belum dikirim)\n" + AgentCoreNative.generateLocal(prompt)
+                                }
+                            } else {
+                                "DRAF INTERNAL\n" + AgentCoreNative.generateLocal(prompt)
+                            }
+                        }.getOrElse { "Proses gagal dengan aman: " + (it.message ?: "kesalahan tidak diketahui") }
                     }
                     busy = false
                 }
             },
             enabled = loaded && prompt.isNotBlank() && !busy
-        ) { Text(if (busy) "Memproses..." else "Jalankan AI lokal") }
+        ) { Text(if (busy) "Memproses..." else if (customerMode) "Periksa & buat draf balasan" else "Jalankan AI lokal") }
 
         Button(
             onClick = {
-                output = if (prompt.isBlank()) "Masukkan pesan terlebih dahulu." else
-                    runCatching { AgentCoreNative.evaluateJson(prompt, false) }
-                        .getOrElse { "Rust Agent Core gagal: " + (it.message ?: "kesalahan") }
+                scope.launch {
+                    output = withContext(Dispatchers.IO) {
+                        runCatching { AgentCoreNative.evaluateJson(prompt, false) }
+                            .getOrElse { "Rust Agent Core gagal: " + (it.message ?: "kesalahan") }
+                    }
+                }
             },
             enabled = prompt.isNotBlank() && !busy
         ) { Text("Uji aturan bisnis Rust") }
@@ -101,6 +130,6 @@ internal fun LocalModelScreen() {
                 Text(output)
             }
         }
-        Text("Jawaban model adalah draf. Jangan gunakan untuk menetapkan harga, diskon, stok, tanggal pengiriman, atau menyetujui pesanan tanpa data dan persetujuan pemilik.")
+        Text("Harga, diskon, stok, tanggal pengiriman, negosiasi, keluhan, dan persetujuan pesanan tidak boleh diputuskan AI. Katalog harga manual belum terhubung, sehingga pertanyaan harga selalu ditahan untuk pemilik.")
     }
 }
