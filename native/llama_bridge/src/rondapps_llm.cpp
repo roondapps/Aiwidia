@@ -171,7 +171,7 @@ extern "C" int rondapps_llm_generate(const char * prompt, char * output, std::si
     // occupies token_count positions, so generation is limited to the
     // remaining context slots even when the user submits a very long prompt.
     const int32_t remaining_context = static_cast<int32_t>(llama_n_ctx(g_context)) - token_count;
-    const int32_t max_new_tokens = std::min(2048, remaining_context);
+    const int32_t max_new_tokens = remaining_context;
     for (int32_t step = 0; step < max_new_tokens; ++step) {
         const llama_token token = llama_sampler_sample(g_sampler, g_context, -1);
         if (token == eos || token == eot) {
