@@ -57,6 +57,9 @@ interface AgentDao {
     @Query("SELECT * FROM products WHERE isActive = 1 ORDER BY productName COLLATE NOCASE")
     fun observeProducts(): Flow<List<ProductEntity>>
 
+    @Query("DELETE FROM products WHERE id = :productId")
+    suspend fun deleteProduct(productId: Long)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun saveMessage(message: MessageEntity)
 
