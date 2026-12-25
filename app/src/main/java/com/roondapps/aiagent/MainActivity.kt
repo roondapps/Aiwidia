@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -96,12 +97,14 @@ private fun AgentApp() {
                 }
             }
         ) { padding ->
-            when (selectedTab) {
-                0 -> DashboardScreen(Modifier.padding(padding))
-                1 -> LocalModelScreen()
-                2 -> CustomersScreen()
-                3 -> CatalogScreen()
-                else -> PlaceholderScreen("Pengaturan", "Pengaturan AI lokal, koneksi, dan perangkat akan dibangun bertahap.")
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                when (selectedTab) {
+                    0 -> DashboardScreen()
+                    1 -> LocalModelScreen()
+                    2 -> CustomersScreen()
+                    3 -> CatalogScreen()
+                    else -> PlaceholderScreen("Pengaturan", "Pengaturan AI lokal, koneksi, dan perangkat akan dibangun bertahap.")
+                }
             }
         }
     }
