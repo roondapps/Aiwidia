@@ -132,14 +132,14 @@ internal fun LocalModelScreen() {
                                 val handling = decision.optString("handling")
                                 val reason = decision.optString("reason", "Pesan perlu ditinjau pemilik.")
                                 if (handling != "auto_reply_allowed") {
-                                    "DITAHAN — tidak dibuat jawaban otomatis.\\nAlasan: $reason\\n\\nTeruskan pesan ini kepada pemilik untuk diperiksa."
+                                    "DITAHAN — tidak dibuat jawaban otomatis.\nAlasan: $reason\n\nTeruskan pesan ini kepada pemilik untuk diperiksa."
                                 } else if (intent == "price_inquiry") {
                                     val product = requireNotNull(exactProduct)
                                     val formatted = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
                                         .format(requireNotNull(product.manualPrice))
-                                    "DRAF HARGA (belum dikirim)\\nHarga ${product.productName} sesuai katalog manual: $formatted.\\nKonfirmasi spesifikasi dan jumlah tetap melalui admin."
+                                    "DRAF HARGA (belum dikirim)\nHarga ${product.productName} sesuai katalog manual: $formatted.\nKonfirmasi spesifikasi dan jumlah tetap melalui admin."
                                 } else {
-                                    "DRAF (belum dikirim)\\n" + AgentCoreNative.generateLocal(
+                                    "DRAF (belum dikirim)\n" + AgentCoreNative.generateLocal(
                                         "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt"
                                     )
                                 }
