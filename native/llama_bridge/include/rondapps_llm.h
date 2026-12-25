@@ -15,7 +15,7 @@
 extern "C" {
 #endif
 
-// Returns -100 until the llama.cpp backend is integrated.
+// Initializes a local GGUF model, generates text, and releases native resources.
 RONDAPPS_LLM_API int rondapps_llm_initialize(const char* model_path);
 RONDAPPS_LLM_API int rondapps_llm_generate(const char* prompt, char* output, std::size_t output_capacity);
 RONDAPPS_LLM_API void rondapps_llm_shutdown(void);
