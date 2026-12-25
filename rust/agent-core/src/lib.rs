@@ -184,8 +184,8 @@ mod tests {
         };
         assert!(written > 1);
         let json = unsafe { CStr::from_ptr(output.as_ptr()) }.to_str().unwrap();
-        assert!(json.contains("\\"greeting\\""));
-        assert!(json.contains("\\"auto_reply_allowed\\""));
+        assert!(json.contains("\"greeting\""));
+        assert!(json.contains("\"auto_reply_allowed\""));
     }
 
     #[test]
