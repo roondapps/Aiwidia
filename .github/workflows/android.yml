@@ -38,10 +38,9 @@ jobs:
         run: cargo test --workspace
 
       - name: Install Android NDK
-        run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" >> "$GITHUB_ENV"
-          yes | sdkmanager --licenses
-          sdkmanager --install "ndk;27.2.12479018"
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ndk;27.2.12479018
 
       - name: Build Rust agent for Android ARM64
         run: |
