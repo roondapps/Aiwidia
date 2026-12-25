@@ -62,7 +62,7 @@ private data class DashboardItem(
 @Composable
 private fun AgentApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Beranda", "Chat", "Bisnis", "Pengaturan")
+    val tabs = listOf("Beranda", "Chat", "Pelanggan", "Bisnis", "Pengaturan")
 
     MaterialTheme {
         Scaffold(
@@ -81,6 +81,7 @@ private fun AgentApp() {
                     val icons = listOf(
                         Icons.Default.Business,
                         Icons.Default.Chat,
+                        Icons.Default.Business,
                         Icons.Default.Inventory2,
                         Icons.Default.Settings
                     )
@@ -98,7 +99,8 @@ private fun AgentApp() {
             when (selectedTab) {
                 0 -> DashboardScreen(Modifier.padding(padding))
                 1 -> LocalModelScreen()
-                2 -> CatalogScreen()
+                2 -> CustomersScreen()
+                3 -> CatalogScreen()
                 else -> PlaceholderScreen("Pengaturan", "Pengaturan AI lokal, koneksi, dan perangkat akan dibangun bertahap.")
             }
         }
