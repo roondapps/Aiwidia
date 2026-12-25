@@ -79,6 +79,7 @@ Java_com_roondapps_aiagent_AgentCoreNative_generateLocal(
         case -5: error = "Mesin model gagal memproses prompt."; break;
         case -7: error = "Jawaban melebihi kapasitas buffer."; break;
         case -8: error = "Model tidak menghasilkan teks."; break;
+        case -9: error = "Template percakapan model GGUF tidak didukung oleh runtime ini."; break;
         default: break;
     }
     return env->NewStringUTF(error);
