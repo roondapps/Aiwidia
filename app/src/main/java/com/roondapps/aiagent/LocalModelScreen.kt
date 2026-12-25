@@ -47,10 +47,6 @@ internal fun LocalModelScreen() {
     var customerMode by remember { mutableStateOf(false) }
     var customerPhone by remember { mutableStateOf("") }
 
-    DisposableEffect(Unit) {
-        onDispose { AgentCoreNative.shutdownLocalModel() }
-    }
-
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             busy = true
@@ -80,6 +76,7 @@ internal fun LocalModelScreen() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("AI Lokal (llama.cpp)", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("Pilih model berformat GGUF dari penyimpanan. File akan disalin ke folder privat aplikasi.")
+        if (!AgentCoreNative.isAvailable) Text("Library native tidak dapat dimuat. Fitur AI lokal dan pemeriksaan Rust dinonaktifkan; data pelanggan dan katalog tetap dapat digunakan.", color = MaterialTheme.colorScheme.error)
         Button(onClick = { picker.launch(arrayOf("application/octet-stream", "*/*")) }, enabled = !busy) {
             Text("Pilih file model GGUF")
         }
@@ -195,7 +192,7 @@ internal fun LocalModelScreen() {
                     }
                 }
             },
-            enabled = prompt.isNotBlank() && !busy
+            enabled = AgentCoreNative.isAvailable && prompt.isNotBlank() && !busy
         ) { Text("Uji aturan bisnis Rust") }
 
         Card(Modifier.fillMaxWidth()) {
