@@ -97,14 +97,43 @@ extern "C" int rondapps_llm_generate(const char * prompt, char * output, std::si
     if (prompt_len > 64 * 1024) {
         return -3;
     }
-    std::vector<llama_token> tokens(std::max<std::size_t>(256, prompt_len + 16));
+
+    // Prefer the model's embedded chat template so instruct GGUF models receive
+    // the role markers and assistant prefix they were trained to expect.
+    std::string formatted_prompt(prompt);
+    const char * chat_template = llama_model_chat_template(g_model, nullptr);
+    if (chat_template != nullptr && chat_template[0] != '\\0') {
+        const llama_chat_message message = {"user", prompt};
+        std::vector<char> formatted(std::max<std::size_t>(4096, prompt_len * 4 + 1024));
+        int32_t formatted_size = llama_chat_apply_template(
+            chat_template, &message, 1, true, formatted.data(),
+            static_cast<int32_t>(formatted.size()));
+        if (formatted_size < 0) {
+            return -9;
+        }
+        if (static_cast<std::size_t>(formatted_size) >= formatted.size()) {
+            formatted.resize(static_cast<std::size_t>(formatted_size) + 1);
+            formatted_size = llama_chat_apply_template(
+                chat_template, &message, 1, true, formatted.data(),
+                static_cast<int32_t>(formatted.size()));
+        }
+        if (formatted_size < 0 || static_cast<std::size_t>(formatted_size) >= formatted.size()) {
+            return -9;
+        }
+        formatted_prompt.assign(formatted.data(), static_cast<std::size_t>(formatted_size));
+    }
+
+    if (formatted_prompt.size() > 64 * 1024) {
+        return -3;
+    }
+    std::vector<llama_token> tokens(std::max<std::size_t>(256, formatted_prompt.size() + 16));
     int32_t token_count = llama_tokenize(
-        g_vocab, prompt, static_cast<int32_t>(prompt_len), tokens.data(),
+        g_vocab, formatted_prompt.c_str(), static_cast<int32_t>(formatted_prompt.size()), tokens.data(),
         static_cast<int32_t>(tokens.size()), true, true);
     if (token_count < 0) {
         tokens.resize(static_cast<std::size_t>(-token_count));
         token_count = llama_tokenize(
-            g_vocab, prompt, static_cast<int32_t>(prompt_len), tokens.data(),
+            g_vocab, formatted_prompt.c_str(), static_cast<int32_t>(formatted_prompt.size()), tokens.data(),
             static_cast<int32_t>(tokens.size()), true, true);
     }
     if (token_count <= 0 || static_cast<uint32_t>(token_count) >= llama_n_ctx(g_context)) {
