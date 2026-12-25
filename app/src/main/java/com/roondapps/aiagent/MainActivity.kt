@@ -98,7 +98,7 @@ private fun AgentApp() {
             when (selectedTab) {
                 0 -> DashboardScreen(Modifier.padding(padding))
                 1 -> LocalModelScreen()
-                2 -> PlaceholderScreen("Data Bisnis", "Katalog, daftar harga manual, pelanggan, dan pesanan akan dibangun pada fase berikutnya.")
+                2 -> CatalogScreen()
                 else -> PlaceholderScreen("Pengaturan", "Pengaturan AI lokal, koneksi, dan perangkat akan dibangun bertahap.")
             }
         }
