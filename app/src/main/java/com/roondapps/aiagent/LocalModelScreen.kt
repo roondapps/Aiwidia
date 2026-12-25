@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import com.roondapps.aiagent.data.AgentDatabase
 import com.roondapps.aiagent.data.MessageEntity
+import com.roondapps.aiagent.data.ProductEntity
 import java.util.UUID
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +29,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.text.NumberFormat
+import java.util.Locale
 
 @Composable
 internal fun LocalModelScreen() {
@@ -35,6 +38,7 @@ internal fun LocalModelScreen() {
     val scope = rememberCoroutineScope()
     val dao = remember { AgentDatabase.getInstance(context).agentDao() }
     val internalHistory by dao.observeConversation(INTERNAL_THREAD).collectAsState(initial = emptyList())
+    val catalogProducts by dao.observeProducts().collectAsState(initial = emptyList())
     var prompt by remember { mutableStateOf("") }
     var output by remember { mutableStateOf("Pilih model GGUF untuk memulai inferensi lokal.") }
     var status by remember { mutableStateOf("Model belum dimuat") }
@@ -120,12 +124,26 @@ internal fun LocalModelScreen() {
                     output = withContext(Dispatchers.IO) {
                         runCatching {
                             if (customerMode) {
-                                val decision = JSONObject(AgentCoreNative.evaluateJson(prompt, false))
+                                val exactProduct = findUniqueExactPricedProduct(prompt, catalogProducts)
+                                val decision = JSONObject(
+                                    AgentCoreNative.evaluateJson(prompt, exactProduct != null)
+                                )
+                                val intent = decision.optString("intent")
                                 val handling = decision.optString("handling")
                                 val reason = decision.optString("reason", "Pesan perlu ditinjau pemilik.")
                                 if (handling != "auto_reply_allowed") {
-                                    "DITAHAN — tidak dibuat jawaban otomatis.\nAlasan: $reason\n\nTeruskan pesan ini kepada pemilik untuk diperiksa."
+                                    "DITAHAN — tidak dibuat jawaban otomatis.\\nAlasan: $reason\\n\\nTeruskan pesan ini kepada pemilik untuk diperiksa."
+                                } else if (intent == "price_inquiry") {
+                                    val product = requireNotNull(exactProduct)
+                                    val formatted = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
+                                        .format(requireNotNull(product.manualPrice))
+                                    "DRAF HARGA (belum dikirim)\\nHarga ${product.productName} sesuai katalog manual: $formatted.\\nKonfirmasi spesifikasi dan jumlah tetap melalui admin."
                                 } else {
+                                    "DRAF (belum dikirim)\\n" + AgentCoreNative.generateLocal(
+                                        "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt"
+                                    )
+                                }
+                            } else {
                                     "DRAF (belum dikirim)\n" + AgentCoreNative.generateLocal(if (customerMode) "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt" else "Anda adalah asisten internal RONDAPPS. Jawab selalu dalam Bahasa Indonesia, jelas dan praktis. Jangan mengarang fakta bisnis, harga, stok, atau tenggat. Tandai hal yang belum diketahui. Permintaan: $prompt")
                                 }
                             } else {
@@ -169,8 +187,36 @@ internal fun LocalModelScreen() {
                 Text(output)
             }
         }
-        Text("Harga, diskon, stok, tanggal pengiriman, negosiasi, keluhan, dan persetujuan pesanan tidak boleh diputuskan AI. Katalog harga manual belum terhubung, sehingga pertanyaan harga selalu ditahan untuk pemilik.")
+        Text("Harga hanya dapat dibuat menjadi draf jika nama produk cocok tepat dengan satu produk aktif dan memiliki harga manual positif. Negosiasi, diskon, keluhan, pesanan, dan data ambigu tetap ditahan untuk pemilik. Draf tidak pernah dikirim otomatis.")
     }
 }
 
 private const val INTERNAL_THREAD = "__internal_assistant__"
+
+/**
+ * A price is eligible only when the complete product name occurs as a
+ * distinct phrase and exactly one active, positively priced product matches.
+ * Partial names, duplicate names and ambiguous messages are rejected.
+ */
+private fun findUniqueExactPricedProduct(
+    message: String,
+    products: List<ProductEntity>
+): ProductEntity? {
+    val normalizedMessage = message.trim().lowercase(Locale.ROOT)
+    if (normalizedMessage.isBlank()) return null
+    val matches = products.filter { product ->
+        val productName = product.productName.trim()
+        val price = product.manualPrice
+        if (price == null || price <= 0L || productName.isBlank()) {
+            false
+        } else {
+            val pattern = Regex(
+                "(?<![\\\\p{L}\\\\p{N}])" +
+                    Regex.escape(productName.lowercase(Locale.ROOT)) +
+                    "(?![\\\\p{L}\\\\p{N}])"
+            )
+            pattern.containsMatchIn(normalizedMessage)
+        }
+    }
+    return matches.singleOrNull()
+}
