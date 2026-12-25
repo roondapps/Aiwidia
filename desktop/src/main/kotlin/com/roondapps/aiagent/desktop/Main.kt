@@ -199,7 +199,7 @@ private fun LocalModelDesktopScreen() {
                                 if (!decision.contains("\"handling\":\"auto_reply_allowed\"")) {
                                     "DITAHAN — tidak dibuat draf balasan otomatis.\nHasil pemeriksaan Rust: $decision\n\nTeruskan pesan kepada pemilik."
                                 } else {
-                                    "DRAF (belum dikirim)\n" + LocalModelDesktop.generate(prompt)
+                                    "DRAF (belum dikirim)\n" + LocalModelDesktop.generate(if (customerMode) "Anda adalah asisten layanan pelanggan RONDAPPS. Balas singkat, sopan, dan selalu dalam Bahasa Indonesia. Jangan mengarang harga, diskon, stok, jumlah, atau tanggal. Buat hanya draf untuk ditinjau pemilik. Pesan pelanggan: $prompt" else "Anda adalah asisten internal RONDAPPS. Jawab selalu dalam Bahasa Indonesia, jelas dan praktis. Jangan mengarang fakta bisnis, harga, stok, atau tenggat. Tandai hal yang belum diketahui. Permintaan: $prompt")
                                 }
                             } else {
                                 "DRAF INTERNAL\n" + LocalModelDesktop.generate(prompt)
