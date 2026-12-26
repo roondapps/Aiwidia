@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.roondapps.aiagent.data.BusinessKnowledgeEntity
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun BusinessKnowledgePanel(
