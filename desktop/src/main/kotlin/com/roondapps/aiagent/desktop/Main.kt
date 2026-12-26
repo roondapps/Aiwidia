@@ -34,9 +34,15 @@ import kotlinx.coroutines.withContext
 
 private val navigationItems = listOf("Ringkasan", "Percakapan", "Pelanggan", "Katalog & Harga", "Pesanan", "Pengaturan")
 
-fun main() = application {
+fun main(args: Array<String>) {
+    if (args.contains("--whatsapp-server")) {
+        WhatsAppAgentServer.run()
+        return
+    }
+    application {
     Window(onCloseRequest = { LocalModelDesktop.shutdown(); exitApplication() }, title = "RONDAPPS AI Agent") {
         DesktopAgentApp()
+    }
     }
 }
 
