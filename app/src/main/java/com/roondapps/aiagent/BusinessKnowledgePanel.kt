@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedButton
@@ -64,22 +62,20 @@ internal fun BusinessKnowledgePanel(
             ) { Text("Simpan pengetahuan") }
             Text(status)
             Text("Catatan aktif: ${documents.size}", fontWeight = FontWeight.SemiBold)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(documents, key = { it.id }) { item ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(item.title, fontWeight = FontWeight.Bold)
-                            Text(item.category)
-                            Text(item.content, maxLines = 4)
-                            Row {
-                                OutlinedButton(onClick = {
-                                    scope.launch {
-                                        runCatching { onDelete(item.id) }
-                                            .onSuccess { status = "Catatan dihapus." }
-                                            .onFailure { status = "Gagal menghapus catatan." }
-                                    }
-                                }) { Text("Hapus") }
-                            }
+            documents.take(20).forEach { item ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(item.title, fontWeight = FontWeight.Bold)
+                        Text(item.category)
+                        Text(item.content, maxLines = 4)
+                        Row {
+                            OutlinedButton(onClick = {
+                                scope.launch {
+                                    runCatching { onDelete(item.id) }
+                                        .onSuccess { status = "Catatan dihapus." }
+                                        .onFailure { status = "Gagal menghapus catatan." }
+                                }
+                            }) { Text("Hapus") }
                         }
                     }
                 }
