@@ -16,7 +16,8 @@ The bridge sends a reply only when the agent returns `{"safeToSend":true,"reply"
 - `WHATSAPP_ACCESS_TOKEN`: server-side system-user access token; never put this in the APK or Git.
 - `WHATSAPP_PHONE_NUMBER_ID`: Cloud API phone number ID (not the visible phone number).
 - `WHATSAPP_GRAPH_VERSION` (default v23.0; set a currently supported Graph API version from Meta).
-- `AIWIDIA_AGENT_URL`: private HTTPS endpoint for the Aiwidia agent adapter (default localhost:8765).\n- `AIWIDIA_AGENT_TOKEN`: long random bearer secret shared only between the bridge and the private agent adapter.
+- `AIWIDIA_AGENT_URL`: private HTTPS endpoint for the Aiwidia agent adapter (default localhost:8765).
+- `AIWIDIA_AGENT_TOKEN`: long random bearer secret (minimum 32 characters) shared only between the bridge and the private agent adapter.
 
 ## Agent adapter contract
 
