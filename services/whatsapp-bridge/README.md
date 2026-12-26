@@ -30,7 +30,7 @@ Response:
 {"safeToSend":true,"reply":"Silakan informasikan jenis dan kebutuhan kainnya."}
 ```
 
-The adapter must require `Authorization: Bearer <AIWIDIA_AGENT_TOKEN>` and call Aiwidia's local model and policy core. It must not return `safeToSend: true` for a price that is not in the manually maintained catalog, negotiation/discount requests, complaints, unknown facts, or unconfirmed orders. Those cases should be escalated to the owner (safeToSend false).
+The Windows adapter is launched by running the packaged desktop application with `--whatsapp-server`. Set `AIWIDIA_GGUF_PATH` to a local GGUF file and `AIWIDIA_AGENT_TOKEN` to a random secret of at least 32 characters. It binds only to `127.0.0.1:8765`. The bridge sends `Authorization: Bearer <AIWIDIA_AGENT_TOKEN>` and the adapter calls Rust policy before local llama.cpp inference. It must not return `safeToSend: true` for a price that is not in the manually maintained catalog, negotiation/discount requests, complaints, unknown facts, or unconfirmed orders. Those cases should be escalated to the owner (safeToSend false).
 
 ## Run locally
 
@@ -44,7 +44,7 @@ Expose the service through a public HTTPS endpoint before configuring Meta's web
 
 ## Production gaps (must be completed before live auto-replies)
 
-1. The repository includes a llama.cpp/GGUF native inference bridge, but the Android app currently loads and invokes it locally from its UI. A secure agent adapter that exposes the loaded local model to the WhatsApp bridge has not yet been implemented or tested. Do not enable customer auto-replies until this adapter is available and validated.
+1. The headless Windows adapter source now exists and supports greeting-only auto-replies. It has not yet been verified on the user's Windows computer or through a live Meta webhook. Manual catalog lookup is not connected, so all pricing queries are held.
 2. Replace in-memory deduplication with durable storage (SQLite/Postgres/Redis) and a retry queue.
 3. Add rate limiting, structured audit logs, health/metrics, secret manager, and deployment monitoring.
 4. Use a persistent, always-reachable host. A phone behind mobile NAT is not a reliable public webhook host; use a secure outbound tunnel/agent connection or a controlled server relay to the local model device. The local model must be loaded on the device before it can answer.
