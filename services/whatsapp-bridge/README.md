@@ -16,7 +16,7 @@ The bridge sends a reply only when the agent returns `{"safeToSend":true,"reply"
 - `WHATSAPP_ACCESS_TOKEN`: server-side system-user access token; never put this in the APK or Git.
 - `WHATSAPP_PHONE_NUMBER_ID`: Cloud API phone number ID (not the visible phone number).
 - `WHATSAPP_GRAPH_VERSION` (default v23.0; set a currently supported Graph API version from Meta).
-- `AIWIDIA_AGENT_URL`: private HTTPS endpoint for the Aiwidia agent adapter (default localhost:8765).
+- `AIWIDIA_AGENT_URL`: private HTTPS endpoint for the Aiwidia agent adapter (default localhost:8765).\n- `AIWIDIA_AGENT_TOKEN`: long random bearer secret shared only between the bridge and the private agent adapter.
 
 ## Agent adapter contract
 
@@ -30,7 +30,7 @@ Response:
 {"safeToSend":true,"reply":"Silakan informasikan jenis dan kebutuhan kainnya."}
 ```
 
-The adapter must call Aiwidia's local model and policy core. It must not return `safeToSend: true` for a price that is not in the manually maintained catalog, negotiation/discount requests, complaints, unknown facts, or unconfirmed orders. Those cases should be escalated to the owner (safeToSend false).
+The adapter must require `Authorization: Bearer <AIWIDIA_AGENT_TOKEN>` and call Aiwidia's local model and policy core. It must not return `safeToSend: true` for a price that is not in the manually maintained catalog, negotiation/discount requests, complaints, unknown facts, or unconfirmed orders. Those cases should be escalated to the owner (safeToSend false).
 
 ## Run locally
 
@@ -44,10 +44,10 @@ Expose the service through a public HTTPS endpoint before configuring Meta's web
 
 ## Production gaps (must be completed before live auto-replies)
 
-1. Aiwidia's local inference bridge is currently a stub, not a working model runtime. Implement and validate the local-agent adapter before enabling real customers.
+1. The repository includes a llama.cpp/GGUF native inference bridge, but the Android app currently loads and invokes it locally from its UI. A secure agent adapter that exposes the loaded local model to the WhatsApp bridge has not yet been implemented or tested. Do not enable customer auto-replies until this adapter is available and validated.
 2. Replace in-memory deduplication with durable storage (SQLite/Postgres/Redis) and a retry queue.
 3. Add rate limiting, structured audit logs, health/metrics, secret manager, and deployment monitoring.
-4. Use a persistent, always-reachable host. A phone behind mobile NAT is not a reliable public webhook host; use a secure outbound tunnel/agent connection or a controlled server relay to the local model device.
+4. Use a persistent, always-reachable host. A phone behind mobile NAT is not a reliable public webhook host; use a secure outbound tunnel/agent connection or a controlled server relay to the local model device. The local model must be loaded on the device before it can answer.
 5. Verify the current Meta API version and applicable message-window/template/pricing rules before production.
 
 Do not commit credentials, customer message content, or personal data to the repository.
