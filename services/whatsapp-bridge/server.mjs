@@ -8,6 +8,11 @@ const ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN || "";
 const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || "";
 const GRAPH_VERSION = process.env.WHATSAPP_GRAPH_VERSION || "v23.0";
 const AGENT_URL = process.env.AIWIDIA_AGENT_URL || "http://127.0.0.1:8765/v1/whatsapp/reply";
+const AGENT_TOKEN = process.env.AIWIDIA_AGENT_TOKEN || "";
+const agentHost = new URL(AGENT_URL).hostname;
+if (new URL(AGENT_URL).protocol !== "https:" && !["127.0.0.1", "localhost", "::1"].includes(agentHost)) {
+  throw new Error("AIWIDIA_AGENT_URL must use HTTPS unless it targets localhost");
+}
 const seen = new Map();
 const MAX_BODY = 1024 * 1024;
 
