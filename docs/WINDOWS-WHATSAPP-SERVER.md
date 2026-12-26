@@ -7,7 +7,7 @@ This folder describes the Windows host deployment target. The Windows host is th
 - Node.js 20 WhatsApp Cloud API bridge: `../whatsapp-bridge`.
 - Aiwidia local inference: native llama.cpp bridge linked in the Windows desktop build.
 - Rust Agent Core: policy gate before any customer reply.
-- A local adapter process must expose `POST /v1/whatsapp/reply` on loopback only and require `AIWIDIA_AGENT_TOKEN`. It must use the local GGUF model and Rust policy. It must not expose model inference directly to the public internet.
+- Headless adapter mode is available in the Windows desktop launcher: run the packaged application with `--whatsapp-server`. It exposes `POST /v1/whatsapp/reply` on loopback only, requires `AIWIDIA_AGENT_TOKEN`, loads `AIWIDIA_GGUF_PATH`, and runs the Rust policy before local GGUF inference.
 
 ## Network topology
 
@@ -28,7 +28,7 @@ Only the webhook bridge is public. Never expose port 8765. Configure firewall ru
 
 1. Build and install the Aiwidia Windows desktop/native runtime from the GitHub Actions artifact.
 2. Load a compatible GGUF model and confirm local inference works before connecting WhatsApp.
-3. Implement/run the local adapter on 127.0.0.1:8765. Require a long random bearer token; call Rust evaluate first. For unsafe/uncertain intents return safeToSend=false. Only greetings or verified manual catalog answers may be auto-sent. The adapter must never invent price, stock, lead time, discounts, or confirm an order.
+3. Start the desktop runtime with `--whatsapp-server`; set `AIWIDIA_GGUF_PATH` and `AIWIDIA_AGENT_TOKEN` in the Windows service environment. Current auto-reply allowlist is greetings only. All price questions, orders, negotiations, complaints, and other messages are held for the owner.
 4. Deploy the bridge container/service from `services/whatsapp-bridge`.
 5. Set secrets only in Windows service environment or a secrets manager: WHATSAPP_VERIFY_TOKEN, META_APP_SECRET, WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, AIWIDIA_AGENT_URL=http://127.0.0.1:8765/v1/whatsapp/reply, AIWIDIA_AGENT_TOKEN. Do not put real values in files, GitHub, chat, or APK.
 6. Publish bridge port 8080 through a stable HTTPS domain/tunnel. Configure Meta webhook callback as `https://YOUR_DOMAIN/webhook`, verify token as WHATSAPP_VERIFY_TOKEN, and subscribe to `messages`.
@@ -36,7 +36,7 @@ Only the webhook bridge is public. Never expose port 8765. Configure firewall ru
 
 ## Current implementation truth
 
-The WhatsApp bridge, signature validation, outbound Cloud API sender, container packaging, and CI tests exist. The Android/Windows native llama.cpp build exists. However, a Windows local agent adapter joining the WhatsApp bridge to a loaded GGUF model has not yet been implemented or verified. The Windows app's current model loading path is UI-driven and does not expose a headless local service. Therefore this repository is not yet production-ready for automatic customer replies. Do not connect a real customer number until that adapter, persistent message deduplication/queue, monitoring, Meta onboarding, and end-to-end tests are complete.
+The WhatsApp bridge, signature validation, outbound Cloud API sender, container packaging, Windows headless adapter source, Rust policy call, and native GGUF runtime integration are present. The adapter currently auto-replies only to greetings; no manual catalog or customer database is connected. CI and a live Windows/Meta end-to-end test are still required. The bridge still uses in-memory message deduplication without a durable retry queue. This is not production-ready until those gaps, monitoring, Meta onboarding, and real-device tests are complete.
 
 ## Operations and safety
 
