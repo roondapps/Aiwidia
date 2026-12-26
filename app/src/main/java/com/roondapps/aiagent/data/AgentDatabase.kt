@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "customers")
@@ -38,6 +40,16 @@ data class MessageEntity(
     val messageText: String,
     val direction: String,
     val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "business_knowledge")
+data class BusinessKnowledgeEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val category: String,
+    val content: String,
+    val isActive: Boolean = true,
+    val updatedAt: Long = System.currentTimeMillis()
 )
 
 @Dao
@@ -74,11 +86,20 @@ interface AgentDao {
 
     @Query("SELECT * FROM conversation_messages WHERE customerPhone = :phone ORDER BY createdAt")
     fun observeConversation(phone: String): Flow<List<MessageEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveKnowledge(item: BusinessKnowledgeEntity)
+
+    @Query("SELECT * FROM business_knowledge WHERE isActive = 1 ORDER BY updatedAt DESC")
+    fun observeKnowledge(): Flow<List<BusinessKnowledgeEntity>>
+
+    @Query("DELETE FROM business_knowledge WHERE id = :knowledgeId")
+    suspend fun deleteKnowledge(knowledgeId: Long)
 }
 
 @Database(
-    entities = [CustomerEntity::class, ProductEntity::class, MessageEntity::class],
-    version = 1,
+    entities = [CustomerEntity::class, ProductEntity::class, MessageEntity::class, BusinessKnowledgeEntity::class],
+    version = 2,
     exportSchema = true
 )
 abstract class AgentDatabase : RoomDatabase() {
@@ -87,13 +108,27 @@ abstract class AgentDatabase : RoomDatabase() {
     companion object {
         @Volatile private var INSTANCE: AgentDatabase? = null
 
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS business_knowledge (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "title TEXT NOT NULL, " +
+                        "category TEXT NOT NULL, " +
+                        "content TEXT NOT NULL, " +
+                        "isActive INTEGER NOT NULL, " +
+                        "updatedAt INTEGER NOT NULL)"
+                )
+            }
+        }
+
         fun getInstance(context: Context): AgentDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AgentDatabase::class.java,
                     "rondapps_agent.db"
-                ).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
             }
     }
 }
